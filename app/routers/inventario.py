@@ -23,6 +23,15 @@ from app.constants import (
 )
 from app.database import get_db
 from app.models import Item, ItemEspecificacion
+from app.services.fichas import (
+    categorias_equivalentes,
+    claves_ficha,
+    especificaciones_desde_ficha,
+    fichas_para_edicion,
+    normalizar_categoria,
+    sincronizar_especificaciones,
+    valores_ficha,
+)
 from app.services.inventario import crear_items
 from app.templating import page
 
@@ -33,7 +42,7 @@ router = APIRouter(prefix="/inventario")
 def listado(request: Request, db: Session = Depends(get_db)):
     q = (request.query_params.get("q") or "").strip()
     estado = (request.query_params.get("estado") or "").strip()
-    categoria = (request.query_params.get("categoria") or "").strip()
+    categoria = normalizar_categoria(request.query_params.get("categoria"))
 
     stmt = select(Item)
     if q:
@@ -49,7 +58,7 @@ def listado(request: Request, db: Session = Depends(get_db)):
     if estado:
         stmt = stmt.where(Item.estado == estado)
     if categoria:
-        stmt = stmt.where(Item.categoria == categoria)
+        stmt = stmt.where(Item.categoria.in_(categorias_equivalentes(categoria)))
 
     items = db.scalars(stmt.order_by(Item.codigo.desc())).all()
 
@@ -89,7 +98,16 @@ def detalle(item_id: int, request: Request, db: Session = Depends(get_db)):
     item = db.get(Item, item_id)
     if item is None:
         return RedirectResponse("/inventario?error=" + quote("Ítem no encontrado"), status_code=303)
-    return page(request, "inventario/detalle.html", item=item, estados=ESTADOS)
+    claves = claves_ficha(item.categoria)
+    return page(
+        request,
+        "inventario/detalle.html",
+        item=item,
+        estados=ESTADOS,
+        categoria_visible=normalizar_categoria(item.categoria),
+        ficha_item=valores_ficha(item),
+        especificaciones_libres=[e for e in item.especificaciones if e.clave not in claves],
+    )
 
 
 def _contexto_editar(request: Request, item: Item):
@@ -97,6 +115,8 @@ def _contexto_editar(request: Request, item: Item):
         request,
         "inventario/editar.html",
         item=item,
+        categoria_actual=normalizar_categoria(item.categoria),
+        fichas_edicion=fichas_para_edicion(item),
         categorias=CATEGORIAS,
         tipos_unidad=TIPOS_UNIDAD_ALMACENAMIENTO,
         factores_forma=FACTORES_FORMA,
@@ -130,7 +150,8 @@ async def editar(item_id: int, request: Request, db: Session = Depends(get_db)):
             f"/inventario/{item_id}/editar?error=" + quote(mensaje), status_code=303
         )
 
-    categoria = txt("categoria")
+    categoria_anterior = item.categoria
+    categoria = normalizar_categoria(txt("categoria"))
     if categoria not in CATEGORIAS:
         return volver_error("Categoría inválida")
 
@@ -164,6 +185,14 @@ async def editar(item_id: int, request: Request, db: Session = Depends(get_db)):
         item.capacidad = txt("capacidad")
         item.salud_smart = txt("salud_smart")
         item.disposicion = txt("disposicion")
+
+    sincronizar_especificaciones(
+        db,
+        item,
+        categoria,
+        especificaciones_desde_ficha(form, categoria),
+        categoria_anterior=categoria_anterior,
+    )
 
     db.commit()
     return RedirectResponse(

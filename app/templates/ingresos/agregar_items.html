@@ -5,8 +5,9 @@
 
 {% block content %}
 <form method="post" action="/ingresos/{{ ing.id }}/items/nuevo" x-data='{
-  items: [{ categoria: "", subcategoria: "", marca: "", modelo: "", cantidad: 1, peso: "", attrs: [], storage: { numero_serie: "", tipo_unidad: "", factor_forma: "", interfaz: "", capacidad: "", salud_smart: "", disposicion: "" } }],
+  items: [{ categoria: "", subcategoria: "", marca: "", modelo: "", cantidad: 1, peso: "", attrs: [], ficha: [], storage: { numero_serie: "", tipo_unidad: "", factor_forma: "", interfaz: "", capacidad: "", salud_smart: "", disposicion: "" } }],
   plantillas: {{ plantillas|tojson }},
+  fichas: {{ fichas|tojson }},
   categorias: {{ categorias|tojson }},
   tiposCable: {{ tipos_cable|tojson }},
   tiposUnidad: {{ tipos_unidad|tojson }},
@@ -16,10 +17,19 @@
   disposiciones: {{ disposiciones|tojson }},
   elegirCategoria(it) {
     it.attrs = (this.plantillas[it.categoria] || []).map(c => ({ clave: c, valor: "" }));
+    it.ficha = (this.fichas[it.categoria] || []).map(c => ({
+      clave: c.clave,
+      opciones: c.opciones || [],
+      tipo: c.tipo || "text",
+      placeholder: c.placeholder || "",
+      permite_otro: !!c.permite_otro,
+      seleccion: "",
+      otro: ""
+    }));
     it.subcategoria = "";
   },
   agregarItem() {
-    this.items.push({ categoria: "", subcategoria: "", marca: "", modelo: "", cantidad: 1, peso: "", attrs: [], storage: { numero_serie: "", tipo_unidad: "", factor_forma: "", interfaz: "", capacidad: "", salud_smart: "", disposicion: "" } });
+    this.items.push({ categoria: "", subcategoria: "", marca: "", modelo: "", cantidad: 1, peso: "", attrs: [], ficha: [], storage: { numero_serie: "", tipo_unidad: "", factor_forma: "", interfaz: "", capacidad: "", salud_smart: "", disposicion: "" } });
   },
   quitarItem(i) { if (this.items.length > 1) this.items.splice(i, 1); },
   agregarAttr(it) { it.attrs.push({ clave: "", valor: "" }); },
@@ -94,6 +104,38 @@
 
         <input type="hidden" :name="'item_attr_count_' + i" x-bind:value="it.attrs.length">
 
+        <div class="mt-4 rounded-lg border border-emerald-200 bg-emerald-50/50 p-3"
+             x-show="it.ficha.length > 0" style="display:none;">
+          <p class="text-xs font-semibold uppercase tracking-wide text-emerald-800">
+            Ficha específica de <span x-text="it.categoria"></span>
+          </p>
+          <p class="mt-1 text-[11px] text-slate-500">Completá los datos propios de la categoría. Si elegís «Otro», escribí el valor personalizado.</p>
+          <div class="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <template x-for="(campo, j) in it.ficha" :key="j">
+              <label class="block">
+                <span class="text-xs font-medium text-slate-600" x-text="campo.clave"></span>
+                <template x-if="campo.opciones.length">
+                  <div>
+                    <select :name="'item_ficha_' + i + '_' + j" x-model="campo.seleccion"
+                            class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                      <option value="">Seleccionar…</option>
+                      <template x-for="o in campo.opciones" :key="o"><option :value="o" x-text="o"></option></template>
+                    </select>
+                    <input type="text" :name="'item_ficha_otro_' + i + '_' + j" x-model="campo.otro"
+                           x-show="campo.seleccion === 'Otro'" placeholder="Especificar…"
+                           class="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                  </div>
+                </template>
+                <template x-if="!campo.opciones.length">
+                  <input type="text" :name="'item_ficha_' + i + '_' + j" x-model="campo.seleccion"
+                         :placeholder="campo.placeholder || 'Valor'"
+                         class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </template>
+              </label>
+            </template>
+          </div>
+        </div>
+
         <div class="mt-4 rounded-lg border border-slate-200 bg-white p-3" x-show="it.categoria === 'Unidades de Almacenamiento'" style="display:none;">
           <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Ficha de almacenamiento</p>
           <div class="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -136,7 +178,8 @@
           </div>
         </div>
 
-        <div class="mt-4 rounded-lg border border-slate-200 bg-white p-3" x-show="it.categoria !== 'Unidades de Almacenamiento'" style="display:none;">
+        <div class="mt-4 rounded-lg border border-slate-200 bg-white p-3"
+             x-show="it.categoria !== 'Unidades de Almacenamiento' && it.ficha.length === 0" style="display:none;">
           <div class="flex items-center justify-between">
             <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Atributos opcionales (clave / valor)</p>
             <button type="button" @click="agregarAttr(it)" class="rounded border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50">+ Agregar fila</button>

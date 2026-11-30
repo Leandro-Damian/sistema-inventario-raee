@@ -5,8 +5,11 @@
 
 {% block content %}
 <form method="post" action="/inventario/{{ item.id }}/editar" x-data='{
-  categoria: {{ item.categoria|tojson }},
-  subcategoria: {{ item.subcategoria|tojson }}
+  categoria: {{ categoria_actual|tojson }},
+  subcategoria: {{ item.subcategoria|tojson }},
+  elegirCategoria() {
+    this.subcategoria = "";
+  }
 }' class="space-y-6">
 
   <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -25,9 +28,9 @@
     <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <label class="block">
         <span class="text-xs font-medium text-slate-600">Categoría *</span>
-        <select name="categoria" x-model="categoria" required
+        <select name="categoria" x-model="categoria" @change="elegirCategoria()" required
                 class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-          {% for cat in categorias %}<option value="{{ cat }}" {{ 'selected' if item.categoria == cat }}>{{ cat }}</option>{% endfor %}
+          {% for cat in categorias %}<option value="{{ cat }}" {{ 'selected' if categoria_actual == cat }}>{{ cat }}</option>{% endfor %}
         </select>
       </label>
       <label class="block" x-show="categoria === 'Cables'" style="display:none;">
@@ -57,6 +60,38 @@
       </label>
     </div>
   </section>
+
+  {% for ficha in fichas_edicion %}
+  <section class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-5 shadow-sm"
+           x-show='categoria === {{ ficha.categoria|tojson }}'
+           style="{{ '' if ficha.activa else 'display:none;' }}">
+    <h2 class="text-sm font-semibold text-slate-900">Ficha específica de {{ ficha.categoria }}</h2>
+    <p class="mt-1 text-xs text-slate-500">Completá los datos propios de la categoría. Si elegís «Otro», escribí el valor personalizado.</p>
+    <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {% for campo in ficha.campos %}
+      <label class="block">
+        <span class="text-xs font-medium text-slate-600">{{ campo.clave }}</span>
+        {% if campo.opciones %}
+        <div x-data='{ v: {{ campo.seleccion|tojson }} }'>
+          <select name="ficha_{{ ficha.indice }}_{{ loop.index0 }}" x-model="v"
+                  class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+            <option value="">Sin especificar</option>
+            {% for o in campo.opciones %}<option value="{{ o }}" {{ 'selected' if campo.seleccion == o }}>{{ o }}</option>{% endfor %}
+          </select>
+          <input type="text" name="ficha_otro_{{ ficha.indice }}_{{ loop.index0 }}"
+                 value="{{ campo.otro }}" x-show="v === 'Otro'" placeholder="Especificar valor personalizado"
+                 class="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        </div>
+        {% else %}
+        <input type="text" name="ficha_{{ ficha.indice }}_{{ loop.index0 }}"
+               value="{{ campo.seleccion }}" placeholder="{{ campo.placeholder }}"
+               class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        {% endif %}
+      </label>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
 
   <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
            x-show="categoria === 'Unidades de Almacenamiento'" style="display:none;">

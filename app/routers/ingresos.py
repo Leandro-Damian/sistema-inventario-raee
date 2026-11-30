@@ -21,6 +21,7 @@ from app.constants import (
 from app.database import get_db
 from app.models import Entidad, Ingreso
 from app.services.codigos import next_code
+from app.services.fichas import atributos_desde_formulario, normalizar_categoria
 from app.services.inventario import crear_items
 from app.services.operarios import desde_formulario, normalizar
 from app.templating import page
@@ -76,7 +77,7 @@ def _items_del_formulario(form) -> list[dict]:
 
     filas: list[dict] = []
     for i in range(n_items):
-        categoria = txt(f"item_categoria_{i}")
+        categoria = normalizar_categoria(txt(f"item_categoria_{i}"))
         if not categoria:
             continue
         try:
@@ -88,15 +89,7 @@ def _items_del_formulario(form) -> list[dict]:
         except ValueError:
             peso_unitario = 0.0
 
-        atributos: list[tuple[str, str]] = []
-        try:
-            n_attrs = int(txt(f"item_attr_count_{i}") or 0)
-        except ValueError:
-            n_attrs = 0
-        for j in range(n_attrs):
-            clave = txt(f"item_attr_clave_{i}_{j}")
-            if clave:
-                atributos.append((clave, txt(f"item_attr_valor_{i}_{j}")))
+        atributos = atributos_desde_formulario(form, categoria, i)
 
         ficha_storage: dict[str, str] = {}
         if categoria == "Unidades de Almacenamiento":

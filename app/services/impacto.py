@@ -11,6 +11,7 @@ from app.constants import (
     KG_CO2E_POR_KM_AUTO,
 )
 from app.models import Item, MovimientoMaterial, TipoMaterial
+from app.services.fichas import normalizar_categoria
 
 
 def _en_rango(fecha: datetime | None, desde: datetime | None, hasta: datetime | None) -> bool:
@@ -44,10 +45,11 @@ def calcular_impacto(
         fecha = it.fecha_donacion if it.estado == "Donado" else it.fecha
         if not _en_rango(fecha, desde, hasta):
             continue
-        factor = FACTORES_CO2E_POR_CATEGORIA.get(it.categoria, 10.0)
+        categoria = normalizar_categoria(it.categoria)
+        factor = FACTORES_CO2E_POR_CATEGORIA.get(categoria, 10.0)
         reutilizacion += factor
         bucket = detalle_reutilizacion.setdefault(
-            it.categoria, {"categoria": it.categoria, "cantidad": 0, "co2e": 0.0, "factor": factor}
+            categoria, {"categoria": categoria, "cantidad": 0, "co2e": 0.0, "factor": factor}
         )
         bucket["cantidad"] += 1
         bucket["co2e"] += factor

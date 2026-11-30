@@ -39,13 +39,23 @@ CATEGORIAS = [
     "Memorias RAM",
     "Procesadores (CPU)",
     "Placas Madre",
-    "Fuentes de Alimentación",
+    "Fuentes y cargadores",
     "Placas de Expansión / Video",
-    "Redes y Telecomunicaciones",
-    "Electrodomésticos menores",
+    "Redes / CCTV / Comunicaciones",
+    "Celulares",
+    "Pequeños electrodomésticos / Climatización / Hogar",
+    "Luminarias",
     "Baterías y UPS",
     "Otros RAEE",
 ]
+
+# Nombres usados por registros históricos. Se normalizan al leer filtros,
+# edición, fichas e impacto para no perder trazabilidad.
+CATEGORIAS_LEGADO = {
+    "Fuentes de Alimentación": "Fuentes y cargadores",
+    "Redes y Telecomunicaciones": "Redes / CCTV / Comunicaciones",
+    "Electrodomésticos menores": "Pequeños electrodomésticos / Climatización / Hogar",
+}
 
 TIPOS_CABLE = [
     "RJ45 / Red",
@@ -69,6 +79,163 @@ PLANTILLAS_ATRIBUTOS = {
         "Marca (Intel/AMD)",
         "Familia / Modelo",
         "Socket",
+    ],
+}
+
+# Fichas específicas por categoría. Cada campo se guarda como
+# ItemEspecificacion usando su etiqueta visible como clave.
+# Los campos con "opciones" se muestran como listas; si el valor guardado no
+# coincide con ninguna opción, se precarga "Otro" + el texto personalizado.
+FICHAS_DINAMICAS = {
+    "Luminarias": [
+        {
+            "clave": "Tipo",
+            "opciones": [
+                "Tubo fluorescente",
+                "Tubo LED",
+                "Lámpara LED",
+                "Lámpara incandescente / halógena",
+                "Panel LED",
+                "Reflector LED",
+                "Luminaria de emergencia",
+                "Otro",
+            ],
+            "permite_otro": True,
+        },
+        {
+            "clave": "Tecnología",
+            "opciones": [
+                "LED",
+                "Fluorescente",
+                "Incandescente",
+                "Halógena",
+                "Sodio / Mercurio",
+                "Otro",
+            ],
+            "permite_otro": True,
+        },
+        {
+            "clave": "Potencia (W)",
+            "tipo": "text",
+            "placeholder": "Ej.: 18",
+        },
+        {
+            "clave": "Tensión / Conexión",
+            "opciones": ["220 V", "110 V", "12 V", "Bajo consumo / Batería", "Otro"],
+            "permite_otro": True,
+        },
+        {
+            "clave": "Protección IP",
+            "opciones": ["IP20", "IP44", "IP65", "IP67", "IP68", "Otro"],
+            "permite_otro": True,
+        },
+        {
+            "clave": "Materiales principales",
+            "opciones": ["Plástico", "Vidrio", "Metal", "Mixto", "Otro"],
+            "permite_otro": True,
+        },
+    ],
+    "Fuentes y cargadores": [
+        {
+            "clave": "Tipo",
+            "opciones": ["ATX", "SFX", "SFX-L", "TFX", "Notebook", "Celular", "Genérica", "Otro"],
+            "permite_otro": True,
+        },
+        {
+            "clave": "Voltaje (V)",
+            "tipo": "text",
+            "placeholder": "Ej.: 12",
+        },
+        {
+            "clave": "Amperaje (A)",
+            "tipo": "text",
+            "placeholder": "Ej.: 2.5",
+        },
+        {
+            "clave": "Ficha / Conector",
+            "opciones": [
+                "24 pines ATX",
+                "8 pines PCIe",
+                "6 pines PCIe",
+                "SATA",
+                "Molex",
+                "USB-C",
+                "Micro USB",
+                "Jack / Barrel",
+                "Otro",
+            ],
+            "permite_otro": True,
+        },
+        {
+            "clave": "Polaridad",
+            "opciones": ["Positivo al centro", "Negativo al centro", "No aplica", "Otro"],
+            "permite_otro": True,
+        },
+    ],
+    "Redes / CCTV / Comunicaciones": [
+        {
+            "clave": "Tipo de equipo",
+            "opciones": [
+                "Router",
+                "Switch",
+                "Access Point",
+                "Módem",
+                "Cámara IP",
+                "Cámara analógica",
+                "DVR / NVR",
+                "Teléfono IP",
+                "Otro",
+            ],
+            "permite_otro": True,
+        },
+        {
+            "clave": "Conectividad",
+            "opciones": ["Ethernet", "Wi-Fi", "Fibra óptica", "Coaxial", "Telefonía", "Otro"],
+            "permite_otro": True,
+        },
+        {
+            "clave": "Alimentación",
+            "opciones": ["220 V AC", "110 V AC", "PoE", "12 V DC", "USB", "Otro"],
+            "permite_otro": True,
+        },
+        {
+            "clave": "Puertos / Canales",
+            "tipo": "text",
+            "placeholder": "Ej.: 8 puertos, 4 canales",
+        },
+    ],
+    "Pequeños electrodomésticos / Climatización / Hogar": [
+        {
+            "clave": "Tipo de artefacto",
+            "opciones": [
+                "Microondas",
+                "Pava eléctrica",
+                "Tostadora",
+                "Licuadora",
+                "Plancha",
+                "Ventilador",
+                "Calefactor",
+                "Aire acondicionado",
+                "Aspiradora",
+                "Otro",
+            ],
+            "permite_otro": True,
+        },
+        {
+            "clave": "Potencia (W)",
+            "tipo": "text",
+            "placeholder": "Ej.: 1200",
+        },
+        {
+            "clave": "Tensión",
+            "opciones": ["220 V", "110 V", "12 V", "Otro"],
+            "permite_otro": True,
+        },
+        {
+            "clave": "Material principal",
+            "opciones": ["Plástico", "Metal", "Vidrio", "Mixto", "Otro"],
+            "permite_otro": True,
+        },
     ],
 }
 
@@ -111,10 +278,12 @@ FACTORES_CO2E_POR_CATEGORIA = {
     "Memorias RAM": 3.0,
     "Procesadores (CPU)": 10.0,
     "Placas Madre": 8.0,
-    "Fuentes de Alimentación": 5.0,
+    "Fuentes y cargadores": 5.0,
     "Placas de Expansión / Video": 10.0,
-    "Redes y Telecomunicaciones": 8.0,
-    "Electrodomésticos menores": 40.0,
+    "Redes / CCTV / Comunicaciones": 8.0,
+    "Celulares": 60.0,
+    "Pequeños electrodomésticos / Climatización / Hogar": 40.0,
+    "Luminarias": 15.0,
     "Baterías y UPS": 15.0,
     "Otros RAEE": 10.0,
 }
