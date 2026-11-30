@@ -63,6 +63,66 @@ def nuevo(request: Request, db: Session = Depends(get_db)):
     )
 
 
+def _items_del_formulario(form) -> list[dict]:
+    """Lee las filas de ítems con los mismos nombres usados en el alta de ingresos."""
+
+    def txt(name: str) -> str:
+        return str(form.get(name) or "").strip()
+
+    try:
+        n_items = int(txt("item_count") or 0)
+    except ValueError:
+        n_items = 0
+
+    filas: list[dict] = []
+    for i in range(n_items):
+        categoria = txt(f"item_categoria_{i}")
+        if not categoria:
+            continue
+        try:
+            cantidad = max(1, int(txt(f"item_cantidad_{i}") or 1))
+        except ValueError:
+            cantidad = 1
+        try:
+            peso_unitario = float(txt(f"item_peso_{i}") or 0)
+        except ValueError:
+            peso_unitario = 0.0
+
+        atributos: list[tuple[str, str]] = []
+        try:
+            n_attrs = int(txt(f"item_attr_count_{i}") or 0)
+        except ValueError:
+            n_attrs = 0
+        for j in range(n_attrs):
+            clave = txt(f"item_attr_clave_{i}_{j}")
+            if clave:
+                atributos.append((clave, txt(f"item_attr_valor_{i}_{j}")))
+
+        ficha_storage: dict[str, str] = {}
+        if categoria == "Unidades de Almacenamiento":
+            ficha_storage = {
+                "numero_serie": txt(f"item_numero_serie_{i}"),
+                "tipo_unidad": txt(f"item_tipo_unidad_{i}"),
+                "factor_forma": txt(f"item_factor_forma_{i}"),
+                "interfaz": txt(f"item_interfaz_{i}"),
+                "capacidad": txt(f"item_capacidad_{i}"),
+                "salud_smart": txt(f"item_salud_smart_{i}"),
+                "disposicion": txt(f"item_disposicion_{i}"),
+            }
+
+        filas.append({
+            "categoria": categoria,
+            "subcategoria": txt(f"item_subcategoria_{i}") if categoria == "Cables" else "",
+            "marca": txt(f"item_marca_{i}"),
+            "modelo": txt(f"item_modelo_{i}"),
+            "cantidad": cantidad,
+            "peso_unitario": peso_unitario,
+            "atributos": atributos,
+            "ficha_storage": ficha_storage,
+        })
+    return filas
+
+
 @router.post("/nuevo")
 async def crear(request: Request, db: Session = Depends(get_db)):
     form = await request.form()
@@ -111,63 +171,63 @@ async def crear(request: Request, db: Session = Depends(get_db)):
     db.add(ingreso)
     db.flush()
 
-    try:
-        n_items = int(txt("item_count") or 0)
-    except ValueError:
-        n_items = 0
-
-    for i in range(n_items):
-        categoria = txt(f"item_categoria_{i}")
-        if not categoria:
-            continue
-        try:
-            cantidad = max(1, int(txt(f"item_cantidad_{i}") or 1))
-        except ValueError:
-            cantidad = 1
-        try:
-            peso = float(txt(f"item_peso_{i}") or 0)
-        except ValueError:
-            peso = 0.0
-
-        atributos: list[tuple[str, str]] = []
-        try:
-            n_attrs = int(txt(f"item_attr_count_{i}") or 0)
-        except ValueError:
-            n_attrs = 0
-        for j in range(n_attrs):
-            clave = txt(f"item_attr_clave_{i}_{j}")
-            if clave:
-                atributos.append((clave, txt(f"item_attr_valor_{i}_{j}")))
-
-        ficha = {}
-        if categoria == "Unidades de Almacenamiento":
-            ficha = {
-                "numero_serie": txt(f"item_numero_serie_{i}"),
-                "tipo_unidad": txt(f"item_tipo_unidad_{i}"),
-                "factor_forma": txt(f"item_factor_forma_{i}"),
-                "interfaz": txt(f"item_interfaz_{i}"),
-                "capacidad": txt(f"item_capacidad_{i}"),
-                "salud_smart": txt(f"item_salud_smart_{i}"),
-                "disposicion": txt(f"item_disposicion_{i}"),
-            }
-
-        crear_items(
-            db,
-            ingreso=ingreso,
-            categoria=categoria,
-            subcategoria=txt(f"item_subcategoria_{i}") if categoria == "Cables" else "",
-            marca=txt(f"item_marca_{i}"),
-            modelo=txt(f"item_modelo_{i}"),
-            cantidad=cantidad,
-            peso_unitario=peso,
-            atributos=atributos,
-            fecha=fecha,
-            ficha_storage=ficha,
-        )
+    for fila in _items_del_formulario(form):
+        crear_items(db, ingreso=ingreso, fecha=fecha, **fila)
 
     db.commit()
     return RedirectResponse(
         f"/ingresos/{ingreso.id}?ok=" + quote("Ingreso registrado correctamente"), status_code=303
+    )
+
+
+def _contexto_agregar_items(request: Request, ingreso: Ingreso):
+    return page(
+        request,
+        "ingresos/agregar_items.html",
+        ing=ingreso,
+        ingreso=ingreso,
+        categorias=CATEGORIAS,
+        tipos_cable=TIPOS_CABLE,
+        plantillas=PLANTILLAS_ATRIBUTOS,
+        tipos_unidad=TIPOS_UNIDAD_ALMACENAMIENTO,
+        factores_forma=FACTORES_FORMA,
+        interfaces=INTERFACES_ALMACENAMIENTO,
+        salud=SALUD_SMART,
+        disposiciones=DISPOSICIONES,
+    )
+
+
+@router.get("/{ingreso_id}/items/nuevo")
+def agregar_items_form(ingreso_id: int, request: Request, db: Session = Depends(get_db)):
+    ingreso = db.get(Ingreso, ingreso_id)
+    if ingreso is None:
+        return RedirectResponse("/ingresos?error=" + quote("Ingreso no encontrado"), status_code=303)
+    return _contexto_agregar_items(request, ingreso)
+
+
+@router.post("/{ingreso_id}/items/nuevo")
+async def agregar_items(ingreso_id: int, request: Request, db: Session = Depends(get_db)):
+    ingreso = db.get(Ingreso, ingreso_id)
+    if ingreso is None:
+        return RedirectResponse("/ingresos?error=" + quote("Ingreso no encontrado"), status_code=303)
+
+    filas = _items_del_formulario(await request.form())
+    if not filas:
+        return RedirectResponse(
+            f"/ingresos/{ingreso_id}/items/nuevo?error="
+            + quote("Cargá al menos una fila con categoría"),
+            status_code=303,
+        )
+
+    # Los ítems nuevos heredan la fecha del retiro; peso_declarado no se toca.
+    for fila in filas:
+        crear_items(db, ingreso=ingreso, fecha=ingreso.fecha_retiro, **fila)
+    db.commit()
+
+    cantidad = sum(fila["cantidad"] for fila in filas)
+    return RedirectResponse(
+        f"/ingresos/{ingreso_id}?ok=" + quote(f"{cantidad} ítem(s) agregados al ingreso"),
+        status_code=303,
     )
 
 
