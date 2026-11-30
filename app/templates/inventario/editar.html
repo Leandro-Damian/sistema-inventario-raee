@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Editar {{ item.codigo }}{% endblock %}
+{% block heading %}Editar {{ item.codigo }}{% endblock %}
+{% block subheading %}Corregir los datos del ítem sin alterar su trazabilidad{% endblock %}
+
+{% block content %}
+<form method="post" action="/inventario/{{ item.id }}/editar" x-data='{
+  categoria: {{ item.categoria|tojson }},
+  subcategoria: {{ item.subcategoria|tojson }}
+}' class="space-y-6">
+
+  <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <h2 class="text-sm font-semibold text-slate-900">Datos del ítem</h2>
+    <dl class="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
+      <div><dt class="text-xs text-slate-500">Código</dt><dd class="font-medium text-slate-800">{{ item.codigo }}</dd></div>
+      <div><dt class="text-xs text-slate-500">Estado</dt><dd class="font-medium text-slate-800">{{ item.estado }}</dd></div>
+      <div><dt class="text-xs text-slate-500">Ingreso</dt><dd class="font-medium text-slate-800"><a class="text-emerald-700 hover:underline" href="/ingresos/{{ item.ingreso_id }}">{{ item.ingreso.codigo }}</a></dd></div>
+      <div><dt class="text-xs text-slate-500">Fecha</dt><dd class="font-medium text-slate-800">{{ item.fecha.strftime('%d/%m/%Y') }}</dd></div>
+    </dl>
+    <p class="mt-4 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+      El peso declarado en el remito ({{ '%.2f'|format(item.ingreso.peso_declarado) }} kg) no se modifica:
+      el peso unitario es el que alimenta los totales de ítems registrados.
+    </p>
+
+    <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <label class="block">
+        <span class="text-xs font-medium text-slate-600">Categoría *</span>
+        <select name="categoria" x-model="categoria" required
+                class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+          {% for cat in categorias %}<option value="{{ cat }}" {{ 'selected' if item.categoria == cat }}>{{ cat }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="block" x-show="categoria === 'Cables'" style="display:none;">
+        <span class="text-xs font-medium text-slate-600">Tipo de cable</span>
+        <select name="subcategoria" x-model="subcategoria"
+                class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+          <option value="">Sin especificar</option>
+          {% for tc in tipos_cable %}<option value="{{ tc }}" {{ 'selected' if item.subcategoria == tc }}>{{ tc }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="block">
+        <span class="text-xs font-medium text-slate-600">Marca</span>
+        <input type="text" name="marca" value="{{ item.marca }}"
+               class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+      </label>
+      <label class="block">
+        <span class="text-xs font-medium text-slate-600">Modelo</span>
+        <input type="text" name="modelo" value="{{ item.modelo }}"
+               class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+      </label>
+      <label class="block">
+        <span class="text-xs font-medium text-slate-600">Peso unitario (kg) *</span>
+        <input type="number" name="peso_unitario" min="0" step="0.001" required
+               value="{{ '%.3f'|format(item.peso_unitario) }}"
+               class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <span class="mt-1 block text-[11px] text-slate-400">Usá 0.000 si todavía no conocés el peso.</span>
+      </label>
+    </div>
+  </section>
+
+  <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+           x-show="categoria === 'Unidades de Almacenamiento'" style="display:none;">
+    <h2 class="text-sm font-semibold text-slate-900">Ficha de almacenamiento</h2>
+    <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <label class="block"><span class="text-xs font-medium text-slate-600">Tipo</span>
+        <select name="tipo_unidad" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+          <option value="">Sin especificar</option>
+          {% for o in tipos_unidad %}<option value="{{ o }}" {{ 'selected' if item.tipo_unidad == o }}>{{ o }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="block"><span class="text-xs font-medium text-slate-600">Factor de forma / Pulgadas</span>
+        <select name="factor_forma" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+          <option value="">Sin especificar</option>
+          {% for o in factores_forma %}<option value="{{ o }}" {{ 'selected' if item.factor_forma == o }}>{{ o }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="block"><span class="text-xs font-medium text-slate-600">Interfaz</span>
+        <select name="interfaz" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+          <option value="">Sin especificar</option>
+          {% for o in interfaces %}<option value="{{ o }}" {{ 'selected' if item.interfaz == o }}>{{ o }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="block"><span class="text-xs font-medium text-slate-600">Capacidad</span>
+        <input type="text" name="capacidad" value="{{ item.capacidad }}" placeholder="240 GB, 500 GB, 1 TB…"
+               class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+      </label>
+      <label class="block"><span class="text-xs font-medium text-slate-600">Número de serie (S/N)</span>
+        <input type="text" name="numero_serie" value="{{ item.numero_serie }}"
+               class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+      </label>
+      <label class="block"><span class="text-xs font-medium text-slate-600">Estado de salud / SMART</span>
+        <select name="salud_smart" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+          <option value="">Sin especificar</option>
+          {% for o in salud %}<option value="{{ o }}" {{ 'selected' if item.salud_smart == o }}>{{ o }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="block sm:col-span-2"><span class="text-xs font-medium text-slate-600">Disposición</span>
+        <select name="disposicion" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+          <option value="">Sin especificar</option>
+          {% for o in disposiciones %}<option value="{{ o }}" {{ 'selected' if item.disposicion == o }}>{{ o }}</option>{% endfor %}
+        </select>
+      </label>
+    </div>
+  </section>
+
+  <div class="flex flex-wrap gap-3 pb-6">
+    <button class="rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700">Guardar cambios</button>
+    <a href="/inventario/{{ item.id }}" class="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import io
+import math
 from datetime import datetime
 from urllib.parse import quote
 
@@ -10,7 +11,16 @@ from fastapi.responses import RedirectResponse, Response
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from app.constants import CATEGORIAS, ESTADOS
+from app.constants import (
+    CATEGORIAS,
+    DISPOSICIONES,
+    ESTADOS,
+    FACTORES_FORMA,
+    INTERFACES_ALMACENAMIENTO,
+    SALUD_SMART,
+    TIPOS_CABLE,
+    TIPOS_UNIDAD_ALMACENAMIENTO,
+)
 from app.database import get_db
 from app.models import Item, ItemEspecificacion
 from app.services.inventario import crear_items
@@ -82,6 +92,85 @@ def detalle(item_id: int, request: Request, db: Session = Depends(get_db)):
     return page(request, "inventario/detalle.html", item=item, estados=ESTADOS)
 
 
+def _contexto_editar(request: Request, item: Item):
+    return page(
+        request,
+        "inventario/editar.html",
+        item=item,
+        categorias=CATEGORIAS,
+        tipos_unidad=TIPOS_UNIDAD_ALMACENAMIENTO,
+        factores_forma=FACTORES_FORMA,
+        interfaces=INTERFACES_ALMACENAMIENTO,
+        salud=SALUD_SMART,
+        disposiciones=DISPOSICIONES,
+    )
+
+
+@router.get("/{item_id}/editar")
+def editar_form(item_id: int, request: Request, db: Session = Depends(get_db)):
+    item = db.get(Item, item_id)
+    if item is None:
+        return RedirectResponse("/inventario?error=" + quote("Ítem no encontrado"), status_code=303)
+    return _contexto_editar(request, item)
+
+
+@router.post("/{item_id}/editar")
+async def editar(item_id: int, request: Request, db: Session = Depends(get_db)):
+    item = db.get(Item, item_id)
+    if item is None:
+        return RedirectResponse("/inventario?error=" + quote("Ítem no encontrado"), status_code=303)
+
+    form = await request.form()
+
+    def txt(name: str) -> str:
+        return str(form.get(name) or "").strip()
+
+    def volver_error(mensaje: str) -> RedirectResponse:
+        return RedirectResponse(
+            f"/inventario/{item_id}/editar?error=" + quote(mensaje), status_code=303
+        )
+
+    categoria = txt("categoria")
+    if categoria not in CATEGORIAS:
+        return volver_error("Categoría inválida")
+
+    subcategoria = txt("subcategoria")
+    if categoria == "Cables":
+        if subcategoria and subcategoria not in TIPOS_CABLE:
+            return volver_error("Tipo de cable inválido")
+    else:
+        subcategoria = ""
+
+    try:
+        peso_unitario = float(txt("peso_unitario").replace(",", "."))
+    except ValueError:
+        return volver_error("El peso unitario debe ser un número válido")
+    if not math.isfinite(peso_unitario) or peso_unitario < 0:
+        return volver_error("El peso unitario no puede ser negativo")
+
+    # Solo se actualizan los campos editables. Estado, fecha, código, ingreso,
+    # donación y origen se preservan intactos.
+    item.categoria = categoria
+    item.subcategoria = subcategoria
+    item.marca = txt("marca")
+    item.modelo = txt("modelo")
+    item.peso_unitario = peso_unitario
+
+    if categoria == "Unidades de Almacenamiento":
+        item.numero_serie = txt("numero_serie")
+        item.tipo_unidad = txt("tipo_unidad")
+        item.factor_forma = txt("factor_forma")
+        item.interfaz = txt("interfaz")
+        item.capacidad = txt("capacidad")
+        item.salud_smart = txt("salud_smart")
+        item.disposicion = txt("disposicion")
+
+    db.commit()
+    return RedirectResponse(
+        f"/inventario/{item_id}?ok=" + quote("Datos del ítem actualizados"), status_code=303
+    )
+
+
 @router.post("/{item_id}/estado")
 async def cambiar_estado(item_id: int, request: Request, db: Session = Depends(get_db)):
     item = db.get(Item, item_id)
@@ -116,6 +205,31 @@ async def agregar_especificacion(item_id: int, request: Request, db: Session = D
         db.commit()
     return RedirectResponse(
         f"/inventario/{item_id}?ok=" + quote("Especificación agregada"), status_code=303
+    )
+
+
+@router.post("/{item_id}/especificaciones/{esp_id}")
+async def editar_especificacion(
+    item_id: int, esp_id: int, request: Request, db: Session = Depends(get_db)
+):
+    esp = db.get(ItemEspecificacion, esp_id)
+    if esp is None or esp.item_id != item_id:
+        return RedirectResponse(
+            f"/inventario/{item_id}?error=" + quote("Especificación no encontrada"), status_code=303
+        )
+    form = await request.form()
+    clave = str(form.get("clave") or "").strip()
+    valor = str(form.get("valor") or "").strip()
+    if not clave:
+        return RedirectResponse(
+            f"/inventario/{item_id}?error=" + quote("La clave no puede quedar vacía"),
+            status_code=303,
+        )
+    esp.clave = clave
+    esp.valor = valor
+    db.commit()
+    return RedirectResponse(
+        f"/inventario/{item_id}?ok=" + quote("Especificación actualizada"), status_code=303
     )
 
 
