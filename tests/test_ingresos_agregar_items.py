@@ -83,7 +83,7 @@ def test_agregar_hdds_a_ingreso_existente_no_toca_peso_declarado(client, db):
     assert calcular_impacto(db)["total"] == 0.0
 
 
-def test_agregar_cables_y_monitores_guarda_subcategoria_y_atributos(client, db):
+def test_agregar_cables_y_monitores_guarda_subcategoria_y_ficha(client, db):
     ingreso_id = make_ingreso()
     datos = {
         "item_count": "2",
@@ -99,9 +99,11 @@ def test_agregar_cables_y_monitores_guarda_subcategoria_y_atributos(client, db):
         "item_marca_1": "LG",
         "item_cantidad_1": "1",
         "item_peso_1": "3.5",
-        "item_attr_count_1": "1",
-        "item_attr_clave_1_0": "Observación",
-        "item_attr_valor_1_0": "Revisar",
+        "item_attr_count_1": "0",
+        "item_ficha_1_0": "LED",
+        "item_ficha_1_1": '24"',
+        "item_ficha_1_2": "VGA + HDMI",
+        "item_ficha_1_3": "Cable directo (220V interna)",
     }
     respuesta = client.post(f"/ingresos/{ingreso_id}/items/nuevo", data=datos, follow_redirects=False)
     assert respuesta.status_code == 303
@@ -111,7 +113,11 @@ def test_agregar_cables_y_monitores_guarda_subcategoria_y_atributos(client, db):
     assert [i.subcategoria for i in items] == ["VGA", "VGA", ""]
     assert [s.clave for s in items[0].especificaciones] == ["Largo"]
     assert items[0].especificaciones[0].valor == "1.5 m"
-    assert [s.clave for s in items[2].especificaciones] == ["Observación"]
+    specs_monitor = {s.clave: s.valor for s in items[2].especificaciones}
+    assert specs_monitor["Tecnología de panel"] == "LED"
+    assert specs_monitor["Pulgadas / Tamaño"] == '24"'
+    assert specs_monitor["Conectividad / Entradas"] == "VGA + HDMI"
+    assert specs_monitor["Tipo de alimentación"] == "Cable directo (220V interna)"
 
     detalle = client.get(f"/ingresos/{ingreso_id}").text
     assert "3.90 kg registrados" in detalle

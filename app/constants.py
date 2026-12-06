@@ -237,6 +237,32 @@ FICHAS_DINAMICAS = {
             "permite_otro": True,
         },
     ],
+    "Monitores": [
+        {
+            "clave": "Tecnología de panel",
+            "opciones": ["CRT", "LCD", "LED", "Plasma (PDP)", "QLED", "Mini-LED", "OLED", "Otro"],
+            "permite_otro": True,
+        },
+        {
+            "clave": "Pulgadas / Tamaño",
+            "opciones": ['15"', '17"', '19"', '20"', '22"', '24"', '27"', '32"', "Otro"],
+            "permite_otro": True,
+        },
+        {
+            "clave": "Conectividad / Entradas",
+            "opciones": ["VGA", "DVI", "HDMI", "DisplayPort", "VGA + DVI", "VGA + HDMI", "Otro"],
+            "permite_otro": True,
+        },
+        {
+            "clave": "Tipo de alimentación",
+            "opciones": [
+                "Cable directo (220V interna)",
+                "Fuente externa (12V / 19V)",
+                "Otro",
+            ],
+            "permite_otro": True,
+        },
+    ],
 }
 
 TIPOS_UNIDAD_ALMACENAMIENTO = ["HDD", "SSD", "NVMe", "USB", "Otro"]

@@ -46,6 +46,7 @@ def test_categorias_nuevas_y_renombradas():
         "Fuentes y cargadores",
         "Redes / CCTV / Comunicaciones",
         "Pequeños electrodomésticos / Climatización / Hogar",
+        "Monitores",
     }
     assert "Celulares" not in FICHAS_DINAMICAS
 
@@ -349,10 +350,11 @@ def test_factores_impacto_de_las_categorias_nuevas(client, db):
     make_item(categoria="Redes / CCTV / Comunicaciones", estado="Recuperado", peso=1.0)
     make_item(categoria="Celulares", estado="Recuperado", peso=0.2)
     make_item(categoria="Pequeños electrodomésticos / Climatización / Hogar", estado="Recuperado", peso=3.0)
+    make_item(categoria="Monitores", estado="Recuperado", peso=4.0)
 
     impacto = calcular_impacto(db)
-    assert impacto["reutilizacion"] == 15.0 + 5.0 + 8.0 + 60.0 + 40.0
-    assert impacto["total"] == 128.0
+    assert impacto["reutilizacion"] == 15.0 + 5.0 + 8.0 + 60.0 + 40.0 + 80.0
+    assert impacto["total"] == 208.0
     categorias = {d["categoria"] for d in impacto["detalle_reutilizacion"]}
     assert categorias == set(FICHAS_DINAMICAS) | {"Celulares"}
 
