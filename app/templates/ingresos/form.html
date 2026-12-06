@@ -29,6 +29,15 @@
     }));
     it.subcategoria = "";
   },
+  ramSoldada(it) {
+    return it.categoria === "Memorias RAM" && ((it.ficha.find(c => c.clave === "Formato del módulo") || {}).seleccion === "Soldada");
+  },
+  aplicarReglaRam(it, campo) {
+    if (it.categoria === "Memorias RAM" && campo.clave === "Formato del módulo" && campo.seleccion === "Soldada") {
+      const ex = it.ficha.find(c => c.clave === "Extraíble");
+      if (ex) { ex.seleccion = "No"; ex.otro = ""; }
+    }
+  },
   agregarItem() {
     this.items.push({ categoria: "", subcategoria: "", marca: "", modelo: "", cantidad: 1, peso: "", attrs: [], ficha: [], storage: { numero_serie: "", tipo_unidad: "", factor_forma: "", interfaz: "", capacidad: "", salud_smart: "", disposicion: "" } });
   },
@@ -189,19 +198,29 @@
                 <span class="text-xs font-medium text-slate-600" x-text="campo.clave"></span>
                 <template x-if="campo.opciones.length">
                   <div>
-                    <select :name="'item_ficha_' + i + '_' + j" x-model="campo.seleccion"
-                            class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                    <select :name="(it.categoria==='Memorias RAM' && campo.clave==='Extraíble' && ramSoldada(it)) ? '' : ('item_ficha_' + i + '_' + j)"
+                            x-model="campo.seleccion"
+                            @change="aplicarReglaRam(it, campo)"
+                            :disabled="it.categoria==='Memorias RAM' && campo.clave==='Extraíble' && ramSoldada(it)"
+                            class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm disabled:bg-slate-100 disabled:text-slate-500">
                       <option value="">Seleccionar…</option>
                       <template x-for="o in campo.opciones" :key="o"><option :value="o" x-text="o"></option></template>
                     </select>
+                    <template x-if="it.categoria==='Memorias RAM' && campo.clave==='Extraíble' && ramSoldada(it)">
+                      <input type="hidden" :name="'item_ficha_' + i + '_' + j" value="No">
+                    </template>
+                    <p x-show="it.categoria==='Memorias RAM' && campo.clave==='Extraíble' && ramSoldada(it)"
+                       class="mt-1 text-[11px] text-slate-500">Fijado en “No” porque el formato es Soldada.</p>
                     <input type="text" :name="'item_ficha_otro_' + i + '_' + j" x-model="campo.otro"
                            x-show="campo.seleccion === 'Otro'" placeholder="Especificar…"
                            class="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                   </div>
                 </template>
                 <template x-if="!campo.opciones.length">
-                  <input type="text" :name="'item_ficha_' + i + '_' + j" x-model="campo.seleccion"
+                  <input :type="campo.tipo || 'text'" :name="'item_ficha_' + i + '_' + j" x-model="campo.seleccion"
                          :placeholder="campo.placeholder || 'Valor'"
+                         :step="campo.tipo === 'number' ? 'any' : null"
+                         :min="campo.tipo === 'number' ? '0' : null"
                          class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                 </template>
               </label>

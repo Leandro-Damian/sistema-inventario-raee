@@ -144,6 +144,18 @@ def _leer_campo(
     return _texto(form, nombre)
 
 
+def normalizar_valores_ficha(categoria: str | None, valores: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    """Aplica reglas de consistencia propias de una ficha."""
+    actual = normalizar_categoria(categoria)
+    if actual == "Memorias RAM":
+        por_clave = {clave: valor for clave, valor in valores}
+        if por_clave.get("Formato del módulo") == "Soldada":
+            valores = [(clave, "No" if clave == "Extraíble" else valor) for clave, valor in valores]
+            if "Extraíble" not in por_clave:
+                valores.append(("Extraíble", "No"))
+    return valores
+
+
 def especificaciones_desde_ficha(
     form: Mapping[str, Any], categoria: str | None, indice: int | None = None
 ) -> list[tuple[str, str]]:
@@ -167,7 +179,7 @@ def especificaciones_desde_ficha(
         valor = _leer_campo(form, campo, f"{prefijo}{j}", f"{prefijo_otro}{j}")
         if valor:
             filas.append((campo["clave"], valor))
-    return filas
+    return normalizar_valores_ficha(categoria, filas)
 
 
 def atributos_desde_formulario(

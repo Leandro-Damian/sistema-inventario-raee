@@ -64,6 +64,15 @@
   {% for ficha in fichas_edicion %}
   <section class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-5 shadow-sm"
            x-show='categoria === {{ ficha.categoria|tojson }}'
+           {% if ficha.categoria == 'Memorias RAM' %}
+           x-data='{
+             ramFormato: {{ (ficha.campos[1].seleccion)|tojson }},
+             ramFormatoOtro: {{ (ficha.campos[1].otro)|tojson }},
+             ramExtraible: {{ (ficha.campos[5].seleccion)|tojson }},
+             syncRam() { if (this.ramFormato === "Soldada") { this.ramExtraible = "No"; } }
+           }'
+           x-init="syncRam()"
+           {% endif %}
            style="{{ '' if ficha.activa else 'display:none;' }}">
     <h2 class="text-sm font-semibold text-slate-900">Ficha específica de {{ ficha.categoria }}</h2>
     <p class="mt-1 text-xs text-slate-500">Completá los datos propios de la categoría. Si elegís «Otro», escribí el valor personalizado.</p>
@@ -72,19 +81,43 @@
       <label class="block">
         <span class="text-xs font-medium text-slate-600">{{ campo.clave }}</span>
         {% if campo.opciones %}
-        <div x-data='{ v: {{ campo.seleccion|tojson }} }'>
-          <select name="ficha_{{ ficha.indice }}_{{ loop.index0 }}" x-model="v"
-                  class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-            <option value="">Sin especificar</option>
-            {% for o in campo.opciones %}<option value="{{ o }}" {{ 'selected' if campo.seleccion == o }}>{{ o }}</option>{% endfor %}
-          </select>
-          <input type="text" name="ficha_otro_{{ ficha.indice }}_{{ loop.index0 }}"
-                 value="{{ campo.otro }}" x-show="v === 'Otro'" placeholder="Especificar valor personalizado"
-                 class="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-        </div>
+          {% if ficha.categoria == 'Memorias RAM' and campo.clave == 'Formato del módulo' %}
+          <div>
+            <select name="ficha_{{ ficha.indice }}_{{ loop.index0 }}" x-model="ramFormato" @change="syncRam()"
+                    class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+              <option value="">Sin especificar</option>
+              {% for o in campo.opciones %}<option value="{{ o }}" {{ 'selected' if campo.seleccion == o }}>{{ o }}</option>{% endfor %}
+            </select>
+            <input type="text" name="ficha_otro_{{ ficha.indice }}_{{ loop.index0 }}"
+                   x-model="ramFormatoOtro" x-show="ramFormato === 'Otro'" placeholder="Especificar valor personalizado"
+                   class="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+          </div>
+          {% elif ficha.categoria == 'Memorias RAM' and campo.clave == 'Extraíble' %}
+          <div>
+            <input type="hidden" name="ficha_{{ ficha.indice }}_{{ loop.index0 }}" :value="ramFormato === 'Soldada' ? 'No' : ramExtraible">
+            <select x-model="ramExtraible" :disabled="ramFormato === 'Soldada'"
+                    class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm disabled:bg-slate-100 disabled:text-slate-500">
+              <option value="">Sin especificar</option>
+              {% for o in campo.opciones %}<option value="{{ o }}" {{ 'selected' if campo.seleccion == o }}>{{ o }}</option>{% endfor %}
+            </select>
+            <p x-show="ramFormato === 'Soldada'" class="mt-1 text-[11px] text-slate-500">Fijado en “No” porque el formato es Soldada.</p>
+          </div>
+          {% else %}
+          <div x-data='{ v: {{ campo.seleccion|tojson }} }'>
+            <select name="ficha_{{ ficha.indice }}_{{ loop.index0 }}" x-model="v"
+                    class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+              <option value="">Sin especificar</option>
+              {% for o in campo.opciones %}<option value="{{ o }}" {{ 'selected' if campo.seleccion == o }}>{{ o }}</option>{% endfor %}
+            </select>
+            <input type="text" name="ficha_otro_{{ ficha.indice }}_{{ loop.index0 }}"
+                   value="{{ campo.otro }}" x-show="v === 'Otro'" placeholder="Especificar valor personalizado"
+                   class="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+          </div>
+          {% endif %}
         {% else %}
-        <input type="text" name="ficha_{{ ficha.indice }}_{{ loop.index0 }}"
+        <input type="{{ campo.tipo or 'text' }}" name="ficha_{{ ficha.indice }}_{{ loop.index0 }}"
                value="{{ campo.seleccion }}" placeholder="{{ campo.placeholder }}"
+               {% if campo.tipo == 'number' %}step="any" min="0"{% endif %}
                class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
         {% endif %}
       </label>

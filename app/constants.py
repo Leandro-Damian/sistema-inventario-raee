@@ -70,11 +70,6 @@ TIPOS_CABLE = [
 
 # Plantillas sugeridas: el usuario siempre puede agregar, editar o borrar filas.
 PLANTILLAS_ATRIBUTOS = {
-    "Memorias RAM": [
-        "Tipo (DDR1/DDR2/DDR3/DDR4/DDR5)",
-        "Capacidad (GB)",
-        "Frecuencia",
-    ],
     "Procesadores (CPU)": [
         "Marca (Intel/AMD)",
         "Familia / Modelo",
@@ -261,6 +256,61 @@ FICHAS_DINAMICAS = {
                 "Otro",
             ],
             "permite_otro": True,
+        },
+    ],
+    "Memorias RAM": [
+        {
+            "clave": "Tecnología RAM",
+            "opciones": [
+                "FPM",
+                "EDO",
+                "SDR",
+                "RDRAM",
+                "DDR",
+                "DDR2",
+                "DDR3",
+                "DDR3L",
+                "DDR4",
+                "DDR5",
+                "LPDDRx",
+                "Otro",
+            ],
+            "permite_otro": True,
+        },
+        {
+            "clave": "Formato del módulo",
+            "opciones": [
+                "SIMM30",
+                "SIMM72",
+                "DIMM",
+                "SO-DIMM",
+                "RIMM",
+                "MicroDIMM",
+                "CAMM2",
+                "Soldada",
+                "Otro",
+            ],
+            "permite_otro": True,
+        },
+        {
+            "clave": "Tipo de buffer",
+            "opciones": ["UDIMM", "RDIMM", "LRDIMM", "FB-DIMM", "No aplica / Estándar", "Otro"],
+            "permite_otro": True,
+        },
+        {
+            "clave": "Capacidad (GB)",
+            "tipo": "number",
+            "placeholder": "Ej.: 8",
+        },
+        {
+            "clave": "ECC",
+            "opciones": ["Sí", "No"],
+            "permite_otro": False,
+        },
+        {
+            "clave": "Extraíble",
+            "opciones": ["Sí", "No"],
+            "permite_otro": False,
         },
     ],
 }
