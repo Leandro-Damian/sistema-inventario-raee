@@ -5,7 +5,7 @@
 
 {% block content %}
 <form method="post" action="/ingresos/nuevo" x-data='{
-  items: [{ categoria: "", subcategoria: "", marca: "", modelo: "", cantidad: 1, peso: "", attrs: [], ficha: [], storage: { numero_serie: "", tipo_unidad: "", factor_forma: "", interfaz: "", capacidad: "", salud_smart: "", disposicion: "" } }],
+  items: [{ categoria: "", subcategoria: "", marca: "", modelo: "", cantidad: 1, peso: "", attrs: [], ficha: [], storage: { numero_serie: "", tipo_unidad: "", factor_forma: "", interfaz: "", interfaz_otro: "", capacidad: "", salud_smart: "", disposicion: "" } }],
   operarios: [{ nombre: "", telefono: "" }, { nombre: "", telefono: "" }],
   plantillas: {{ plantillas|tojson }},
   fichas: {{ fichas|tojson }},
@@ -39,7 +39,7 @@
     }
   },
   agregarItem() {
-    this.items.push({ categoria: "", subcategoria: "", marca: "", modelo: "", cantidad: 1, peso: "", attrs: [], ficha: [], storage: { numero_serie: "", tipo_unidad: "", factor_forma: "", interfaz: "", capacidad: "", salud_smart: "", disposicion: "" } });
+    this.items.push({ categoria: "", subcategoria: "", marca: "", modelo: "", cantidad: 1, peso: "", attrs: [], ficha: [], storage: { numero_serie: "", tipo_unidad: "", factor_forma: "", interfaz: "", interfaz_otro: "", capacidad: "", salud_smart: "", disposicion: "" } });
   },
   quitarItem(i) { if (this.items.length > 1) this.items.splice(i, 1); },
   agregarOperario() { this.operarios.push({ nombre: "", telefono: "" }); },
@@ -243,12 +243,17 @@
                 <template x-for="o in factoresForma" :key="o"><option :value="o" x-text="o"></option></template>
               </select>
             </label>
-            <label class="block"><span class="text-xs font-medium text-slate-600">Interfaz</span>
-              <select :name="'item_interfaz_' + i" x-model="it.storage.interfaz" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-                <option value="">Seleccionar…</option>
-                <template x-for="o in interfaces" :key="o"><option :value="o" x-text="o"></option></template>
-              </select>
-            </label>
+            <div class="block">
+              <label class="block"><span class="text-xs font-medium text-slate-600">Interfaz</span>
+                <select :name="'item_interfaz_' + i" x-model="it.storage.interfaz" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                  <option value="">Seleccionar...</option>
+                  <template x-for="o in interfaces" :key="o"><option :value="o" x-text="o"></option></template>
+                </select>
+              </label>
+              <div x-show="it.storage.interfaz === 'Otro'" x-cloak class="mt-2">
+                <input type="text" :name="`item_interfaz_otro_${i}`" x-model="it.storage.interfaz_otro" maxlength="40" placeholder="Especificar interfaz" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm">
+              </div>
+            </div>
             <label class="block"><span class="text-xs font-medium text-slate-600">Capacidad</span>
               <input type="text" :name="'item_capacidad_' + i" x-model="it.storage.capacidad" placeholder="240 GB, 500 GB, 1 TB…" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </label>

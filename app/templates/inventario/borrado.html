@@ -41,34 +41,61 @@
 
   <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
     <h2 class="text-sm font-semibold text-slate-900">Procedimiento</h2>
-    <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
       <label class="block">
         <span class="text-xs font-medium text-slate-600">Modalidad *</span>
         <select name="modalidad" required class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-          {% for m in modalidades %}<option value="{{ m }}" {{ 'selected' if borrado and borrado.modalidad == m }}>{{ m }}</option>{% endfor %}
+          <option value="">Seleccionar...</option>
+          {% for m in modalidades %}<option value="{{ m }}" {% if borrado and borrado.modalidad == m %}selected{% endif %}>{{ m }}</option>{% endfor %}
         </select>
-        <span class="mt-1 block text-[11px] text-slate-400">Destrucción física (prensa, taladro, etc.) o borrado por software.</span>
       </label>
-      <label class="block">
-        <span class="text-xs font-medium text-slate-600">Nombre del software o herramienta física</span>
-        <input name="herramienta" value="{{ borrado.herramienta if borrado else '' }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-      </label>
+
+      <div class="block" x-data='{ sel: {{ ((borrado.estandar if borrado and borrado.estandar in estandares else ("Otro" if borrado and borrado.estandar else ""))|tojson) }}, otro: {{ ((borrado.estandar if borrado and borrado.estandar and borrado.estandar not in estandares else "")|tojson) }} }'>
+        <label class="block">
+          <span class="text-xs font-medium text-slate-600">Estándar / referencia *</span>
+          <select name="estandar" x-model="sel" required class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+            <option value="">Seleccionar...</option>
+            {% for e in estandares %}<option value="{{ e }}">{{ e }}</option>{% endfor %}
+          </select>
+        </label>
+        <div x-show="sel === 'Otro'" x-cloak class="mt-2">
+          <input type="text" name="estandar_otro" x-model="otro" :required="sel === 'Otro'" maxlength="60" placeholder="Especificar estándar / referencia" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        </div>
+      </div>
+
+      <div class="block" x-data='{ sel: {{ ((borrado.herramienta if borrado and borrado.herramienta in herramientas else ("Otro" if borrado and borrado.herramienta else ""))|tojson) }}, otro: {{ ((borrado.herramienta if borrado and borrado.herramienta and borrado.herramienta not in herramientas else "")|tojson) }} }'>
+        <label class="block">
+          <span class="text-xs font-medium text-slate-600">Herramienta / software o método físico</span>
+          <select name="herramienta" x-model="sel" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+            <option value="">Seleccionar...</option>
+            {% for h in herramientas %}<option value="{{ h }}">{{ h }}</option>{% endfor %}
+          </select>
+        </label>
+        <div x-show="sel === 'Otro'" x-cloak class="mt-2">
+          <input type="text" name="herramienta_otro" x-model="otro" maxlength="150" placeholder="Especificar herramienta / software / método físico" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        </div>
+        <p class="mt-1 text-[11px] text-slate-500">Si el valor guardado no está en la lista, se precarga como “Otro”.</p>
+      </div>
+
       <label class="block">
         <span class="text-xs font-medium text-slate-600">Fecha y hora *</span>
-        <input type="datetime-local" name="fecha_hora" required
-               value="{{ borrado.fecha_hora.strftime('%Y-%m-%dT%H:%M') if borrado else '' }}"
-               class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <input type="datetime-local" name="fecha_hora" value="{{ borrado.fecha_hora.strftime('%Y-%m-%dT%H:%M') if borrado else now.strftime('%Y-%m-%dT%H:%M') }}" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
       </label>
-      <label class="block">
-        <span class="text-xs font-medium text-slate-600">Estándar compatible *</span>
-        <select name="estandar" required class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-          {% for e in estandares %}<option value="{{ e }}" {{ 'selected' if borrado and borrado.estandar == e }}>{{ e }}</option>{% endfor %}
-        </select>
-      </label>
-      <label class="block sm:col-span-2">
-        <span class="text-xs font-medium text-slate-600">Método / técnica utilizada</span>
-        <textarea name="metodo" rows="3" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">{{ borrado.metodo if borrado else '' }}</textarea>
-      </label>
+
+      <div class="block sm:col-span-2" x-data='{ sel: {{ ((borrado.metodo if borrado and borrado.metodo in metodos else ("Otro" if borrado and borrado.metodo else ""))|tojson) }}, otro: {{ ((borrado.metodo if borrado and borrado.metodo and borrado.metodo not in metodos else "")|tojson) }} }'>
+        <label class="block">
+          <span class="text-xs font-medium text-slate-600">Método / técnica utilizada</span>
+          <select name="metodo" x-model="sel" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+            <option value="">Seleccionar...</option>
+            {% for met in metodos %}<option value="{{ met }}">{{ met }}</option>{% endfor %}
+          </select>
+        </label>
+        <div x-show="sel === 'Otro'" x-cloak class="mt-2">
+          <textarea name="metodo_otro" x-model="otro" rows="3" placeholder="Especificar método / técnica (o aclaración complementaria)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
+        </div>
+        <p class="mt-1 text-[11px] text-slate-500">Seleccioná una técnica estándar para auditoría; usá “Otro” para detallar un caso especial.</p>
+      </div>
+
       <label class="block sm:col-span-2">
         <span class="text-xs font-medium text-slate-600">Adjunto de comprobante</span>
         <input type="file" name="comprobante" class="mt-1 w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-800 file:px-4 file:py-2 file:text-sm file:font-medium file:text-white">

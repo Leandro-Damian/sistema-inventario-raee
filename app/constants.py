@@ -36,6 +36,8 @@ CATEGORIAS = [
     "Periféricos",
     "Cables",
     "Unidades de Almacenamiento",
+    "Disqueteras",
+    "Unidades ópticas",
     "Memorias RAM",
     "Procesadores (CPU)",
     "Placas Madre",
@@ -69,13 +71,7 @@ TIPOS_CABLE = [
 ]
 
 # Plantillas sugeridas: el usuario siempre puede agregar, editar o borrar filas.
-PLANTILLAS_ATRIBUTOS = {
-    "Procesadores (CPU)": [
-        "Marca (Intel/AMD)",
-        "Familia / Modelo",
-        "Socket",
-    ],
-}
+PLANTILLAS_ATRIBUTOS = {}
 
 # Fichas específicas por categoría. Cada campo se guarda como
 # ItemEspecificacion usando su etiqueta visible como clave.
@@ -313,11 +309,140 @@ FICHAS_DINAMICAS = {
             "permite_otro": False,
         },
     ],
+    "Disqueteras": [
+        {
+            "clave": "Formato / Pulgada",
+            "opciones": ['3.5"', '5.25"', "Otro"],
+            "permite_otro": True,
+        },
+        {
+            "clave": "Interfaz",
+            "opciones": ["Faja / Floppy (34 pines)", "USB", "Otro"],
+            "permite_otro": True,
+        },
+    ],
+    "Unidades ópticas": [
+        {
+            "clave": "Tipo de unidad",
+            "opciones": [
+                "CD-ROM",
+                "CD-RW",
+                "DVD-ROM",
+                "DVD-RW",
+                "Combo CD-RW / DVD",
+                "Blu-ray (BD-ROM / BD-RE)",
+                "Otro",
+            ],
+            "permite_otro": True,
+        },
+        {
+            "clave": "Pulgada / Factor de forma",
+            "opciones": ['5.25"', "Slim / Notebook", "Externa / Portátil", "Otro"],
+            "permite_otro": True,
+        },
+        {
+            "clave": "Interfaz",
+            "opciones": ["IDE / PATA", "SATA", "USB", "Otro"],
+            "permite_otro": True,
+        },
+    ],
+    "Procesadores (CPU)": [
+        {
+            "clave": "Familia / serie",
+            "opciones": [
+                "Core i3",
+                "Core i5",
+                "Core i7",
+                "Core i9",
+                "Pentium",
+                "Celeron",
+                "Atom",
+                "Xeon",
+                "Ryzen 3",
+                "Ryzen 5",
+                "Ryzen 7",
+                "Ryzen 9",
+                "Athlon",
+                "Sempron",
+                "FX",
+                "Phenom",
+                "A-Series",
+                "EPYC",
+                "Otro",
+            ],
+            "permite_otro": True,
+        },
+        {
+            "clave": "Microarquitectura / generación",
+            "tipo": "text",
+            "placeholder": "Ej.: Haswell, Zen 3, Alder Lake",
+        },
+        {
+            "clave": "Núcleos",
+            "tipo": "number",
+            "placeholder": "Ej.: 4",
+        },
+        {
+            "clave": "Hilos",
+            "tipo": "number",
+            "placeholder": "Ej.: 8",
+        },
+        {
+            "clave": "Frecuencia base (GHz)",
+            "tipo": "number",
+            "placeholder": "Ej.: 3.6",
+        },
+        {
+            "clave": "Caché (MB)",
+            "tipo": "number",
+            "placeholder": "Ej.: 8",
+        },
+        {
+            "clave": "Socket",
+            "opciones": [
+                "LGA 775",
+                "LGA 1156",
+                "LGA 1155",
+                "LGA 1150",
+                "LGA 1151",
+                "LGA 1200",
+                "LGA 1700",
+                "LGA 2011",
+                "AM2 / AM2+",
+                "AM3 / AM3+",
+                "AM4",
+                "AM5",
+                "FM1 / FM2 / FM2+",
+                "Soldado (BGA)",
+                "Otro",
+            ],
+            "permite_otro": True,
+        },
+        {
+            "clave": "TDP (W)",
+            "tipo": "number",
+            "placeholder": "Ej.: 65",
+        },
+        {
+            "clave": "GPU integrada",
+            "opciones": ["Sí", "No"],
+            "permite_otro": False,
+        },
+    ],
 }
 
-TIPOS_UNIDAD_ALMACENAMIENTO = ["HDD", "SSD", "NVMe", "USB", "Otro"]
-FACTORES_FORMA = ['3.5"', '2.5"', "M.2", "Otro"]
-INTERFACES_ALMACENAMIENTO = ["SATA", "IDE", "NVMe / PCIe", "USB", "SAS"]
+TIPOS_UNIDAD_ALMACENAMIENTO = [
+    "HDD",
+    "SSD",
+    "SSD SATA",
+    "SSD NVMe",
+    "NVMe",
+    "USB",
+    "Unidad externa / USB",
+    "Otro",
+]
+FACTORES_FORMA = ['3.5"', '2.5"', "M.2", "mSATA", "Externo / Portátil", "Otro"]
+INTERFACES_ALMACENAMIENTO = ["SATA", "IDE", "NVMe / PCIe", "USB", "SAS", "Otro"]
 SALUD_SMART = ["Saludable", "En observación", "Dañado / No funcional"]
 DISPOSICIONES = [
     "Uso propio",
@@ -327,7 +452,40 @@ DISPOSICIONES = [
 ]
 
 MODALIDADES_BORRADO = ["Destrucción física", "Borrado por software"]
-ESTANDARES_BORRADO = ["NIST SP 800-88", "IEEE 2883", "DoD 5220.22-M", "Físico"]
+ESTANDARES_BORRADO = [
+    "NIST SP 800-88",
+    "NIST SP 800-88 Rev. 2",
+    "IEEE 2883",
+    "IEEE 2883-2022",
+    "DoD 5220.22-M",
+    "ISO/IEC 27040",
+    "ISO/IEC 27001",
+    "DIN 66399 / ISO 21964",
+    "NAID AAA",
+    "R2v3 / e-Stewards",
+    "Físico",
+    "Otro",
+]
+
+HERRAMIENTAS_BORRADO = [
+    "Blancco Drive Eraser",
+    "nwipe / ShredOS",
+    "DBAN",
+    "hdparm",
+    "nvme-cli",
+    "SeaChest",
+    "Destrucción física (Prensa / Taladro / Trituradora)",
+    "Otro",
+]
+
+METODOS_BORRADO = [
+    "Clear — Sobrescritura lógica",
+    "Purge — ATA Secure Erase / Sanitize",
+    "Purge — Crypto Erase",
+    "Purge — NVMe Sanitize",
+    "Destroy — Triturado / Perforación física",
+    "Otro",
+]
 
 TIPO_MOVIMIENTO_ALTA = "alta"
 TIPO_MOVIMIENTO_SALIDA = "salida"
@@ -351,6 +509,8 @@ FACTORES_CO2E_POR_CATEGORIA = {
     "Periféricos": 5.0,
     "Cables": 1.0,
     "Unidades de Almacenamiento": 20.0,
+    "Disqueteras": 5.0,
+    "Unidades ópticas": 5.0,
     "Memorias RAM": 3.0,
     "Procesadores (CPU)": 10.0,
     "Placas Madre": 8.0,

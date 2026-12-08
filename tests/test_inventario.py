@@ -358,3 +358,34 @@ def test_editar_preserva_estado_fecha_donacion_origen_y_borrado(client, db):
     assert db.get(Item, child_id).origen_id == parent_id
     assert db.get(BorradoSeguro, borrado_id).item_id == parent_id
     assert db.get(BorradoSeguro, borrado_id).numero_serie_verificado == "SN-ORIGINAL"
+
+
+def test_storage_interfaz_otro_texto_libre_en_edicion(client, db):
+    item_id = make_item(categoria="Unidades de Almacenamiento", numero_serie="SN-IFACE-1", interfaz="SATA")
+
+    r = client.post(
+        f"/inventario/{item_id}/editar",
+        data={
+            "categoria": "Unidades de Almacenamiento",
+            "marca": "WD",
+            "modelo": "Blue",
+            "peso_unitario": "0.5",
+            "tipo_unidad": "SSD SATA",
+            "factor_forma": '2.5"',
+            "interfaz": "Otro",
+            "interfaz_otro": "PCIe Gen3 x4",
+            "capacidad": "480 GB",
+            "numero_serie": "SN-IFACE-1",
+            "salud_smart": "Saludable",
+            "disposicion": "Uso propio",
+        },
+        follow_redirects=False,
+    )
+    assert r.status_code == 303
+    db.expire_all()
+    item = db.get(Item, item_id)
+    assert item.interfaz == "PCIe Gen3 x4"
+    assert item.tipo_unidad == "SSD SATA"
+
+    form = client.get(f"/inventario/{item_id}/editar").text
+    assert "PCIe Gen3 x4" in form

@@ -181,7 +181,9 @@ async def editar(item_id: int, request: Request, db: Session = Depends(get_db)):
         item.numero_serie = txt("numero_serie")
         item.tipo_unidad = txt("tipo_unidad")
         item.factor_forma = txt("factor_forma")
-        item.interfaz = txt("interfaz")
+        interfaz_sel = txt("interfaz")
+        interfaz_otro = txt("interfaz_otro")
+        item.interfaz = (interfaz_otro or "Otro") if interfaz_sel == "Otro" else interfaz_sel
         item.capacidad = txt("capacidad")
         item.salud_smart = txt("salud_smart")
         item.disposicion = txt("disposicion")

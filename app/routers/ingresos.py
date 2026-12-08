@@ -97,7 +97,7 @@ def _items_del_formulario(form) -> list[dict]:
                 "numero_serie": txt(f"item_numero_serie_{i}"),
                 "tipo_unidad": txt(f"item_tipo_unidad_{i}"),
                 "factor_forma": txt(f"item_factor_forma_{i}"),
-                "interfaz": txt(f"item_interfaz_{i}"),
+                "interfaz": (txt(f"item_interfaz_otro_{i}") or "Otro") if txt(f"item_interfaz_{i}") == "Otro" else txt(f"item_interfaz_{i}"),
                 "capacidad": txt(f"item_capacidad_{i}"),
                 "salud_smart": txt(f"item_salud_smart_{i}"),
                 "disposicion": txt(f"item_disposicion_{i}"),

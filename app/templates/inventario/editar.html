@@ -142,12 +142,17 @@
           {% for o in factores_forma %}<option value="{{ o }}" {{ 'selected' if item.factor_forma == o }}>{{ o }}</option>{% endfor %}
         </select>
       </label>
-      <label class="block"><span class="text-xs font-medium text-slate-600">Interfaz</span>
-        <select name="interfaz" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-          <option value="">Sin especificar</option>
-          {% for o in interfaces %}<option value="{{ o }}" {{ 'selected' if item.interfaz == o }}>{{ o }}</option>{% endfor %}
-        </select>
-      </label>
+      <div class="block" x-data='{ sel: {{ ((item.interfaz if item.interfaz in interfaces else ("Otro" if item.interfaz else ""))|tojson) }}, otro: {{ ((item.interfaz if item.interfaz and item.interfaz not in interfaces else "")|tojson) }} }'>
+        <label class="block"><span class="text-xs font-medium text-slate-600">Interfaz</span>
+          <select name="interfaz" x-model="sel" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+            <option value="">Sin especificar</option>
+            {% for o in interfaces %}<option value="{{ o }}">{{ o }}</option>{% endfor %}
+          </select>
+        </label>
+        <div x-show="sel === 'Otro'" x-cloak class="mt-2">
+          <input type="text" name="interfaz_otro" x-model="otro" maxlength="40" placeholder="Especificar interfaz" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        </div>
+      </div>
       <label class="block"><span class="text-xs font-medium text-slate-600">Capacidad</span>
         <input type="text" name="capacidad" value="{{ item.capacidad }}" placeholder="240 GB, 500 GB, 1 TB…"
                class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">

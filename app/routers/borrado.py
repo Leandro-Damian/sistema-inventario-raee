@@ -15,6 +15,8 @@ from app.config import ATTACHMENTS_DIR, MAX_UPLOAD_MB
 from app.constants import (
     DISPOSICIONES,
     ESTANDARES_BORRADO,
+    HERRAMIENTAS_BORRADO,
+    METODOS_BORRADO,
     MODALIDADES_BORRADO,
     SALUD_SMART,
 )
@@ -38,9 +40,12 @@ def formulario(item_id: int, request: Request, db: Session = Depends(get_db)):
         entidades=entidades,
         modalidades=MODALIDADES_BORRADO,
         estandares=ESTANDARES_BORRADO,
+        herramientas=HERRAMIENTAS_BORRADO,
+        metodos=METODOS_BORRADO,
         salud=SALUD_SMART,
         disposiciones=DISPOSICIONES,
         borrado=item.borrados[0] if item.borrados else None,
+        now=datetime.now(),
     )
 
 
@@ -55,8 +60,28 @@ async def guardar(item_id: int, request: Request, db: Session = Depends(get_db))
         return str(form.get(name) or "").strip()
 
     modalidad = txt("modalidad")
-    estandar = txt("estandar")
-    if modalidad not in MODALIDADES_BORRADO or estandar not in ESTANDARES_BORRADO:
+
+    herramienta_sel = txt("herramienta")
+    herramienta_otro = txt("herramienta_otro")
+    herramienta = herramienta_otro if herramienta_sel == "Otro" else herramienta_sel
+    if not herramienta:
+        herramienta = herramienta_otro or herramienta_sel
+
+    metodo_sel = txt("metodo")
+    metodo_otro = txt("metodo_otro")
+    metodo = metodo_otro if metodo_sel == "Otro" else metodo_sel
+    if not metodo:
+        metodo = metodo_otro or metodo_sel
+
+    estandar_sel = txt("estandar")
+    estandar_otro = txt("estandar_otro")
+    estandar = estandar_otro if estandar_sel == "Otro" else estandar_sel
+    if estandar_sel == "Otro" and not estandar:
+        estandar = "Otro"
+
+    estandar_existente = item.borrados[0].estandar if item.borrados else ""
+    estandar_valido = estandar_sel in ESTANDARES_BORRADO or (bool(estandar) and estandar == estandar_existente)
+    if modalidad not in MODALIDADES_BORRADO or not estandar_valido:
         return RedirectResponse(
             f"/inventario/{item_id}/borrado?error=" + quote("Modalidad o estándar inválido"),
             status_code=303,
@@ -78,8 +103,8 @@ async def guardar(item_id: int, request: Request, db: Session = Depends(get_db))
     borrado.salud_smart = txt("salud_smart") or item.salud_smart
     borrado.numero_serie_verificado = txt("numero_serie_verificado") or item.numero_serie
     borrado.modalidad = modalidad
-    borrado.herramienta = txt("herramienta")
-    borrado.metodo = txt("metodo")
+    borrado.herramienta = herramienta
+    borrado.metodo = metodo
     borrado.fecha_hora = fecha
     borrado.estandar = estandar
 
