@@ -105,7 +105,7 @@ def _items_del_formulario(form) -> list[dict]:
 
         filas.append({
             "categoria": categoria,
-            "subcategoria": txt(f"item_subcategoria_{i}") if categoria == "Cables" else "",
+            "subcategoria": ((txt(f"item_subcategoria_otro_{i}") or txt(f"item_subcategoria_{i}")) if txt(f"item_subcategoria_{i}") in ("Otros", "Otro") else txt(f"item_subcategoria_{i}")) if categoria == "Cables" else "",
             "marca": txt(f"item_marca_{i}"),
             "modelo": txt(f"item_modelo_{i}"),
             "cantidad": cantidad,

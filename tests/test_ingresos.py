@@ -101,6 +101,45 @@ def test_crear_ingreso_con_lotes_y_codigos_correlativos(client, db):
     assert "DNI" not in html
 
 
+def test_ingreso_cable_nueva_opcion_y_manual_otros(client, db):
+    generador_id = make_entidad("Generador cables")
+    datos = {
+        "generador_id": str(generador_id),
+        "fecha_retiro": "2026-10-15T09:30",
+        "peso_declarado": "2",
+        "item_count": "2",
+        "item_categoria_0": "Cables",
+        "item_subcategoria_0": "USB-C",
+        "item_marca_0": "Genérico",
+        "item_modelo_0": "",
+        "item_cantidad_0": "1",
+        "item_peso_0": "0.05",
+        "item_attr_count_0": "0",
+        "item_categoria_1": "Cables",
+        "item_subcategoria_1": "Otros",
+        "item_subcategoria_otro_1": "Cable propietario raro",
+        "item_marca_1": "",
+        "item_modelo_1": "",
+        "item_cantidad_1": "1",
+        "item_peso_1": "0.05",
+        "item_attr_count_1": "0",
+    }
+    r = client.post("/ingresos/nuevo", data=datos, follow_redirects=False)
+    assert r.status_code == 303
+    ingreso_id = int(re.search(r"/ingresos/(\d+)", r.headers["location"]).group(1))
+    items = db.query(Item).filter(Item.ingreso_id == ingreso_id).order_by(Item.id).all()
+    assert [it.subcategoria for it in items] == ["USB-C", "Cable propietario raro"]
+
+    detalle = client.get(f"/ingresos/{ingreso_id}").text
+    assert "USB-C" in detalle
+    assert "Cable propietario raro" in detalle
+
+    form = client.get("/ingresos/nuevo").text
+    assert "USB-C" in form
+    assert "SATA 3" in form
+    assert "subcategoria_otro" in form
+
+
 def test_detalle_admite_operarios_historicos_como_texto(client, db):
     ingreso_id = make_ingreso()
     ingreso = db.get(Ingreso, ingreso_id)

@@ -155,10 +155,12 @@ async def editar(item_id: int, request: Request, db: Session = Depends(get_db)):
     if categoria not in CATEGORIAS:
         return volver_error("Categoría inválida")
 
-    subcategoria = txt("subcategoria")
+    subcategoria_sel = txt("subcategoria")
+    subcategoria_otro = txt("subcategoria_otro")
     if categoria == "Cables":
-        if subcategoria and subcategoria not in TIPOS_CABLE:
-            return volver_error("Tipo de cable inválido")
+        subcategoria = subcategoria_otro if subcategoria_sel in ("Otros", "Otro") else subcategoria_sel
+        if not subcategoria:
+            subcategoria = subcategoria_otro or subcategoria_sel
     else:
         subcategoria = ""
 

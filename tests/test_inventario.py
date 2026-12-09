@@ -31,6 +31,69 @@ def test_listado_filtros_y_exportar_csv(client):
     assert "Samsung" in csv_response.text
 
 
+def test_cable_nuevas_opciones_y_manual_otro_en_edicion(client, db):
+    item_id = make_item(categoria="Cables", subcategoria="VGA", peso=0.2)
+
+    # Nueva opción de la lista ampliada
+    r = client.post(
+        f"/inventario/{item_id}/editar",
+        data={
+            "categoria": "Cables",
+            "subcategoria": "USB-C",
+            "marca": "Genérico",
+            "modelo": "1m",
+            "peso_unitario": "0.1",
+        },
+        follow_redirects=False,
+    )
+    assert r.status_code == 303
+    db.expire_all()
+    item = db.get(Item, item_id)
+    assert item.subcategoria == "USB-C"
+
+    # Valor fuera de lista existente (compatibilidad) se acepta y se muestra
+    r2 = client.post(
+        f"/inventario/{item_id}/editar",
+        data={
+            "categoria": "Cables",
+            "subcategoria": "Cable raro legado",
+            "marca": "Genérico",
+            "modelo": "1m",
+            "peso_unitario": "0.1",
+        },
+        follow_redirects=False,
+    )
+    assert r2.status_code == 303
+    db.expire_all()
+    assert db.get(Item, item_id).subcategoria == "Cable raro legado"
+
+    # Entrada manual con "Otros"
+    r3 = client.post(
+        f"/inventario/{item_id}/editar",
+        data={
+            "categoria": "Cables",
+            "subcategoria": "Otros",
+            "subcategoria_otro": "Cable serial custom DB9",
+            "marca": "Genérico",
+            "modelo": "",
+            "peso_unitario": "0.1",
+        },
+        follow_redirects=False,
+    )
+    assert r3.status_code == 303
+    db.expire_all()
+    item = db.get(Item, item_id)
+    assert item.subcategoria == "Cable serial custom DB9"
+
+    detalle = client.get(f"/inventario/{item_id}").text
+    assert "Cable serial custom DB9" in detalle
+
+    form = client.get(f"/inventario/{item_id}/editar").text
+    assert "Cable serial custom DB9" in form
+    # debe precargar "Otros" y mostrar el texto manual
+    assert 'name="subcategoria_otro"' in form
+
+
 def test_cambiar_estado_y_especificaciones(client, db):
     item_id = make_item()
     response = client.post(
@@ -218,7 +281,8 @@ def test_editar_rechaza_peso_y_categoria_invalidos(client, db):
         {"categoria": "Monitores", "marca": "Cambio", "peso_unitario": "-1"},
         {"categoria": "Monitores", "marca": "Cambio", "peso_unitario": "abc"},
         {"categoria": "No existe", "marca": "Cambio", "peso_unitario": "2"},
-        {"categoria": "Cables", "subcategoria": "No existe", "marca": "Cambio", "peso_unitario": "2"},
+        # "No existe" ya no se rechaza: cables admite escritura manual/fuera de lista para compatibilidad.
+
     ):
         respuesta = client.post(
             f"/inventario/{item_id}/editar", data=datos, follow_redirects=False

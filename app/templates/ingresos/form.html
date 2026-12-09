@@ -5,7 +5,7 @@
 
 {% block content %}
 <form method="post" action="/ingresos/nuevo" x-data='{
-  items: [{ categoria: "", subcategoria: "", marca: "", modelo: "", cantidad: 1, peso: "", attrs: [], ficha: [], storage: { numero_serie: "", tipo_unidad: "", factor_forma: "", interfaz: "", interfaz_otro: "", capacidad: "", salud_smart: "", disposicion: "" } }],
+  items: [{ categoria: "", subcategoria: "", subcategoria_otro: "", marca: "", modelo: "", cantidad: 1, peso: "", attrs: [], ficha: [], storage: { numero_serie: "", tipo_unidad: "", factor_forma: "", interfaz: "", interfaz_otro: "", capacidad: "", salud_smart: "", disposicion: "" } }],
   operarios: [{ nombre: "", telefono: "" }, { nombre: "", telefono: "" }],
   plantillas: {{ plantillas|tojson }},
   fichas: {{ fichas|tojson }},
@@ -28,6 +28,7 @@
       otro: ""
     }));
     it.subcategoria = "";
+    it.subcategoria_otro = "";
   },
   ramSoldada(it) {
     return it.categoria === "Memorias RAM" && ((it.ficha.find(c => c.clave === "Formato del módulo") || {}).seleccion === "Soldada");
@@ -39,7 +40,7 @@
     }
   },
   agregarItem() {
-    this.items.push({ categoria: "", subcategoria: "", marca: "", modelo: "", cantidad: 1, peso: "", attrs: [], ficha: [], storage: { numero_serie: "", tipo_unidad: "", factor_forma: "", interfaz: "", interfaz_otro: "", capacidad: "", salud_smart: "", disposicion: "" } });
+    this.items.push({ categoria: "", subcategoria: "", subcategoria_otro: "", marca: "", modelo: "", cantidad: 1, peso: "", attrs: [], ficha: [], storage: { numero_serie: "", tipo_unidad: "", factor_forma: "", interfaz: "", interfaz_otro: "", capacidad: "", salud_smart: "", disposicion: "" } });
   },
   quitarItem(i) { if (this.items.length > 1) this.items.splice(i, 1); },
   agregarOperario() { this.operarios.push({ nombre: "", telefono: "" }); },
@@ -161,13 +162,18 @@
               <template x-for="cat in categorias" :key="cat"><option :value="cat" x-text="cat"></option></template>
             </select>
           </label>
-          <label class="block" x-show="it.categoria === 'Cables'" style="display:none;">
-            <span class="text-xs font-medium text-slate-600">Tipo de cable</span>
-            <select :name="'item_subcategoria_' + i" x-model="it.subcategoria" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-              <option value="">Seleccionar…</option>
-              <template x-for="tc in tiposCable" :key="tc"><option :value="tc" x-text="tc"></option></template>
-            </select>
-          </label>
+          <div class="block" x-show="it.categoria === 'Cables'" style="display:none;">
+            <label class="block">
+              <span class="text-xs font-medium text-slate-600">Tipo de cable</span>
+              <select :name="'item_subcategoria_' + i" x-model="it.subcategoria" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                <option value="">Seleccionar...</option>
+                <template x-for="tc in tiposCable" :key="tc"><option :value="tc" x-text="tc"></option></template>
+              </select>
+            </label>
+            <div x-show="it.subcategoria === 'Otros' || it.subcategoria === 'Otro'" x-cloak class="mt-2">
+              <input type="text" :name="`item_subcategoria_otro_${i}`" x-model="it.subcategoria_otro" maxlength="120" placeholder="Especificar tipo de cable" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            </div>
+          </div>
           <label class="block">
             <span class="text-xs font-medium text-slate-600">Marca</span>
             <input type="text" :name="'item_marca_' + i" x-model="it.marca" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">

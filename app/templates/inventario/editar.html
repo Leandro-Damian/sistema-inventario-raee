@@ -6,9 +6,11 @@
 {% block content %}
 <form method="post" action="/inventario/{{ item.id }}/editar" x-data='{
   categoria: {{ categoria_actual|tojson }},
-  subcategoria: {{ item.subcategoria|tojson }},
+  subcategoria: {{ (item.subcategoria if item.subcategoria in tipos_cable else ("Otros" if item.subcategoria else ""))|tojson }},
+  subcategoria_otro: {{ (item.subcategoria if item.subcategoria and item.subcategoria not in tipos_cable else "")|tojson }},
   elegirCategoria() {
     this.subcategoria = "";
+    this.subcategoria_otro = "";
   }
 }' class="space-y-6">
 
@@ -33,14 +35,21 @@
           {% for cat in categorias %}<option value="{{ cat }}" {{ 'selected' if categoria_actual == cat }}>{{ cat }}</option>{% endfor %}
         </select>
       </label>
-      <label class="block" x-show="categoria === 'Cables'" style="display:none;">
-        <span class="text-xs font-medium text-slate-600">Tipo de cable</span>
-        <select name="subcategoria" x-model="subcategoria"
-                class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-          <option value="">Sin especificar</option>
-          {% for tc in tipos_cable %}<option value="{{ tc }}" {{ 'selected' if item.subcategoria == tc }}>{{ tc }}</option>{% endfor %}
-        </select>
-      </label>
+      <div class="block" x-show="categoria === 'Cables'" style="display:none;">
+        <label class="block">
+          <span class="text-xs font-medium text-slate-600">Tipo de cable</span>
+          <select name="subcategoria" x-model="subcategoria"
+                  class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+            <option value="">Sin especificar</option>
+            {% for tc in tipos_cable %}<option value="{{ tc }}">{{ tc }}</option>{% endfor %}
+          </select>
+        </label>
+        <div x-show="subcategoria === 'Otros' || subcategoria === 'Otro'" x-cloak class="mt-2">
+          <input type="text" name="subcategoria_otro" x-model="subcategoria_otro" maxlength="120"
+                 placeholder="Especificar tipo de cable"
+                 class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        </div>
+      </div>
       <label class="block">
         <span class="text-xs font-medium text-slate-600">Marca</span>
         <input type="text" name="marca" value="{{ item.marca }}"

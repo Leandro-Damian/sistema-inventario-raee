@@ -124,6 +124,37 @@ def test_agregar_cables_y_monitores_guarda_subcategoria_y_ficha(client, db):
     assert "VGA" in detalle
 
 
+def test_agregar_cable_nueva_opcion_y_manual_otros(client, db):
+    ingreso_id = make_ingreso()
+    datos = {
+        "item_count": "2",
+        "item_categoria_0": "Cables",
+        "item_subcategoria_0": "DisplayPort",
+        "item_marca_0": "",
+        "item_modelo_0": "",
+        "item_cantidad_0": "1",
+        "item_peso_0": "0.1",
+        "item_attr_count_0": "0",
+        "item_categoria_1": "Cables",
+        "item_subcategoria_1": "Otros",
+        "item_subcategoria_otro_1": "Cable de carga DC 5.5mm",
+        "item_marca_1": "",
+        "item_modelo_1": "",
+        "item_cantidad_1": "1",
+        "item_peso_1": "0.1",
+        "item_attr_count_1": "0",
+    }
+    r = client.post(f"/ingresos/{ingreso_id}/items/nuevo", data=datos, follow_redirects=False)
+    assert r.status_code == 303
+
+    items = _items_de(db, ingreso_id)
+    assert [i.subcategoria for i in items] == ["DisplayPort", "Cable de carga DC 5.5mm"]
+
+    detalle = client.get(f"/ingresos/{ingreso_id}").text
+    assert "DisplayPort" in detalle
+    assert "Cable de carga DC 5.5mm" in detalle
+
+
 def test_agregar_sin_filas_validas_no_crea_items(client, db):
     ingreso_id = make_ingreso()
     respuesta = client.post(

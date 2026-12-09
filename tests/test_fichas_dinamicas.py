@@ -51,6 +51,8 @@ def test_categorias_nuevas_y_renombradas():
         "Disqueteras",
         "Unidades ópticas",
         "Procesadores (CPU)",
+        "Placa madre",
+        "Impresoras y Escáneres",
     }
     assert "Celulares" not in FICHAS_DINAMICAS
 
@@ -359,12 +361,16 @@ def test_factores_impacto_de_las_categorias_nuevas(client, db):
     make_item(categoria="Disqueteras", estado="Recuperado", peso=0.5)
     make_item(categoria="Unidades ópticas", estado="Recuperado", peso=0.7)
     make_item(categoria="Procesadores (CPU)", estado="Recuperado", peso=0.05)
+    make_item(categoria="Placa madre", estado="Recuperado", peso=0.4)
+    make_item(categoria="Placas verde", estado="Recuperado", peso=0.2)
+    make_item(categoria="Placas marrones", estado="Recuperado", peso=0.2)
+    make_item(categoria="Impresoras y Escáneres", estado="Recuperado", peso=6.0)
 
     impacto = calcular_impacto(db)
-    assert impacto["reutilizacion"] == 15.0 + 5.0 + 8.0 + 60.0 + 40.0 + 80.0 + 3.0 + 5.0 + 5.0 + 10.0
-    assert impacto["total"] == 231.0
+    assert impacto["reutilizacion"] == 15.0 + 5.0 + 8.0 + 60.0 + 40.0 + 80.0 + 3.0 + 5.0 + 5.0 + 10.0 + 8.0 + 6.0 + 4.0 + 50.0
+    assert impacto["total"] == 299.0
     categorias = {d["categoria"] for d in impacto["detalle_reutilizacion"]}
-    assert categorias == set(FICHAS_DINAMICAS) | {"Celulares"}
+    assert categorias == set(FICHAS_DINAMICAS) | {"Celulares", "Placas verde", "Placas marrones"}
 
 
 def test_editar_item_legado_con_ficha_preserva_origen_y_donacion(client, db):

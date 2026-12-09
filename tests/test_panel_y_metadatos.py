@@ -49,7 +49,7 @@ def test_manual_de_uso_accesible(client):
     assert "Ingresos" in html
     assert "Desguace" in html
     assert "Borrado seguro" in html
-    assert "dos filas ya visibles" in html
+    assert "dos filas visibles" in html
     assert "Nombre y Apellido" in html
     assert "Teléfono" in html
     # El metadato solo puede aparecer en el <head>, nunca en el contenido visible.
