@@ -107,8 +107,15 @@ def detalle(donacion_id: int, request: Request, db: Session = Depends(get_db)):
 
 
 @router.get("/{donacion_id}/acta")
-def acta(donacion_id: int, request: Request, db: Session = Depends(get_db)):
+def acta(
+    donacion_id: int,
+    request: Request,
+    variante: str = "trazabilidad",
+    db: Session = Depends(get_db),
+):
     donacion = db.get(Donacion, donacion_id)
     if donacion is None:
         return RedirectResponse("/donaciones?error=" + quote("Donación no encontrada"), status_code=303)
-    return page(request, "donaciones/acta.html", donacion=donacion)
+    if variante not in {"trazabilidad", "entrega"}:
+        variante = "trazabilidad"
+    return page(request, "donaciones/acta.html", donacion=donacion, variante=variante)

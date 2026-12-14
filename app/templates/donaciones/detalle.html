@@ -5,7 +5,8 @@
 
 {% block content %}
 <div class="no-print mb-5 flex flex-wrap gap-3">
-  <a href="/donaciones/{{ donacion.id }}/acta" class="rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700">Ver / imprimir acta</a>
+  <a href="/donaciones/{{ donacion.id }}/acta?variante=trazabilidad" class="rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700">Acta de trazabilidad</a>
+  <a href="/donaciones/{{ donacion.id }}/acta?variante=entrega" class="rounded-lg border border-emerald-300 bg-white px-4 py-2.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-50">Acta de entrega</a>
   <a href="/donaciones" class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Volver</a>
 </div>
 
