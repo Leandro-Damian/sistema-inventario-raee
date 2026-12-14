@@ -5,12 +5,32 @@
 {% block subheading %}Constancia imprimible{% endblock %}
 
 {% block content %}
+<style>
+  @page { size: A4; margin: 14mm 12mm; }
+  @media print {
+    .acta-sheet {
+      max-width: none !important;
+      border: 0 !important;
+      box-shadow: none !important;
+      padding: 0 !important;
+      margin: 0 !important;
+    }
+    .acta-table { font-size: 11px; }
+    .acta-table th, .acta-table td { padding: 6px 8px; }
+    .acta-table thead { display: table-header-group; }
+    .acta-table tfoot { display: table-footer-group; }
+    .acta-table tr { break-inside: avoid; page-break-inside: avoid; }
+    .acta-signatures { break-inside: avoid; page-break-inside: avoid; }
+    .acta-meta, .acta-summary, .acta-note { break-inside: avoid; page-break-inside: avoid; }
+  }
+</style>
+
 <div class="no-print mb-5 flex flex-wrap items-center gap-3">
   <button onclick="window.print()" class="rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700">Imprimir acta</button>
   <a href="/donaciones/{{ donacion.id }}" class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Volver</a>
 </div>
 
-<article class="mx-auto max-w-3xl rounded-xl border border-slate-300 bg-white p-8 shadow-sm sm:p-12">
+<article class="acta-sheet mx-auto max-w-3xl rounded-xl border border-slate-300 bg-white p-8 shadow-sm sm:p-12">
   <header class="flex items-start justify-between border-b-2 border-emerald-600 pb-6">
     <div>
       <p class="text-xl font-bold text-slate-900">Electrogreem S.R.L.</p>
@@ -25,50 +45,83 @@
 
   <h1 class="mt-8 text-center text-xl font-bold uppercase tracking-wide text-slate-900">Acta de entrega y donación de equipos</h1>
 
-  <p class="mt-6 text-sm leading-relaxed text-slate-700">
+  <p class="acta-meta mt-6 text-sm leading-relaxed text-slate-700">
     En la ciudad de San Miguel de Tucumán, a {{ donacion.fecha.strftime('%d') }} de
     {{ donacion.fecha.strftime('%m') }} de {{ donacion.fecha.strftime('%Y') }}, Electrogreem S.R.L.
     entrega en calidad de donación a <strong>{{ donacion.entidad.razon_social }}</strong> los equipos
     detallados a continuación, en estado operativo y aptos para su reutilización.
   </p>
 
-  <div class="mt-6 overflow-hidden rounded-lg border border-slate-300">
-    <table class="min-w-full divide-y divide-slate-200 text-sm">
+  <div class="mt-6 overflow-visible rounded-lg border border-slate-300 print:overflow-visible">
+    <table class="acta-table min-w-full divide-y divide-slate-200 text-sm">
       <thead class="bg-slate-100 text-left text-xs uppercase tracking-wide text-slate-600">
         <tr>
-          {% if variante == 'trazabilidad' %}<th class="px-3 py-2">Código</th>{% endif %}
+          {% if variante == 'trazabilidad' %}
+          <th class="px-3 py-2">Código</th>
           <th class="px-3 py-2">Equipo</th>
           <th class="px-3 py-2">Marca / Modelo</th>
-          {% if variante == 'trazabilidad' %}<th class="px-3 py-2">Peso</th>{% endif %}
+          <th class="px-3 py-2">Peso</th>
+          {% else %}
+          <th class="px-3 py-2">Equipo</th>
+          <th class="px-3 py-2">Marca / Modelo</th>
+          <th class="px-3 py-2">Cant.</th>
+          {% endif %}
         </tr>
       </thead>
       <tbody class="divide-y divide-slate-100">
-        {% for it in donacion.items %}
-        <tr>
-          {% if variante == 'trazabilidad' %}<td class="px-3 py-2 font-mono text-xs">{{ it.codigo }}</td>{% endif %}
-          <td class="px-3 py-2">{{ it.categoria }}</td>
-          <td class="px-3 py-2">{{ it.marca }} {{ it.modelo }}</td>
-          {% if variante == 'trazabilidad' %}<td class="px-3 py-2">{{ '%.3f'|format(it.peso_unitario) }} kg</td>{% endif %}
-        </tr>
-        {% endfor %}
+        {% if variante == 'trazabilidad' %}
+          {% for it in donacion.items %}
+          <tr>
+            <td class="px-3 py-2 font-mono text-xs">{{ it.codigo }}</td>
+            <td class="px-3 py-2">{{ it.categoria }}</td>
+            <td class="px-3 py-2">{{ it.marca }} {{ it.modelo }}</td>
+            <td class="px-3 py-2">{{ '%.3f'|format(it.peso_unitario) }} kg</td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          {% set _grupos = grupos_entrega|default(none) %}
+          {% if _grupos %}
+            {% for g in _grupos %}
+            <tr>
+              <td class="px-3 py-2">{{ g.categoria }}</td>
+              <td class="px-3 py-2">{{ g.marca }} {{ g.modelo }}</td>
+              <td class="px-3 py-2">{{ g.cantidad }}</td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            {% for it in donacion.items %}
+            <tr>
+              <td class="px-3 py-2">{{ it.categoria }}</td>
+              <td class="px-3 py-2">{{ it.marca }} {{ it.modelo }}</td>
+              <td class="px-3 py-2">1</td>
+            </tr>
+            {% endfor %}
+          {% endif %}
+        {% endif %}
       </tbody>
     </table>
   </div>
 
-  <p class="mt-4 text-sm text-slate-700">
-    <strong>Total de equipos:</strong> {{ donacion.items|length }}{% if variante == 'trazabilidad' %} &nbsp;·&nbsp; <strong>Peso total:</strong> {{ '%.2f'|format(donacion.items | sum(attribute='peso_unitario')) }} kg{% endif %}
+  <p class="acta-summary mt-4 text-sm text-slate-700">
+    <strong>Total de equipos:</strong> {{ total_equipos|default(donacion.items|length) }}{% if variante == 'trazabilidad' %} &nbsp;·&nbsp; <strong>Peso total:</strong> {{ '%.2f'|format(peso_total|default(donacion.items|sum(attribute='peso_unitario'))) }} kg{% endif %}
   </p>
-  {% if donacion.observaciones %}<p class="mt-3 text-sm text-slate-700"><strong>Observaciones:</strong> {{ donacion.observaciones }}</p>{% endif %}
+  {% if donacion.observaciones %}<p class="acta-note mt-3 text-sm text-slate-700"><strong>Observaciones:</strong> {{ donacion.observaciones }}</p>{% endif %}
 
-  <p class="mt-6 text-xs leading-relaxed text-slate-500">
+  <p class="acta-note mt-6 text-xs leading-relaxed text-slate-500">
     Los equipos donados han sido verificados y se entregan con la finalidad de promover la inclusión
     digital y la economía circular, conforme a la normativa vigente en materia de residuos de
     aparatos eléctricos y electrónicos.
   </p>
 
-  <div class="mt-12 grid grid-cols-1 gap-10 text-center text-xs text-slate-600 sm:grid-cols-2">
-    <div><div class="border-t border-slate-400 pt-2">Gerencia - Electrogreem S.R.L.</div><div>Firma y aclaración</div></div>
-    <div><div class="border-t border-slate-400 pt-2">{{ donacion.entidad.nombre_corto or donacion.entidad.razon_social }} — Receptor</div><div>Firma y aclaración</div></div>
+  <div class="acta-signatures mt-12 grid grid-cols-1 gap-10 text-center text-xs text-slate-600 sm:grid-cols-2">
+    <div class="break-inside-avoid">
+      <div class="border-t border-slate-400 pt-2">Gerencia - Electrogreem S.R.L.</div>
+      <div>Firma y aclaración</div>
+    </div>
+    <div class="break-inside-avoid">
+      <div class="border-t border-slate-400 pt-2">{{ donacion.entidad.razon_social or donacion.entidad.nombre_corto }} — Receptor</div>
+      <div>Firma y aclaración</div>
+    </div>
   </div>
 
   <footer class="mt-10 border-t border-slate-200 pt-4 text-center text-[11px] text-slate-400">

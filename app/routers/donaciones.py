@@ -106,6 +106,27 @@ def detalle(donacion_id: int, request: Request, db: Session = Depends(get_db)):
     return page(request, "donaciones/detalle.html", donacion=donacion)
 
 
+def _agrupar_items_entrega(items: list[Item]) -> list[dict]:
+    """Agrupa ítems idénticos para el acta de entrega (mismo equipo y marca/modelo)."""
+    grupos: list[dict] = []
+    indice: dict[tuple[str, str, str], int] = {}
+    for it in items:
+        clave = (it.categoria.strip(), it.marca.strip(), it.modelo.strip())
+        if clave in indice:
+            grupos[indice[clave]]["cantidad"] += 1
+        else:
+            indice[clave] = len(grupos)
+            grupos.append(
+                {
+                    "categoria": it.categoria,
+                    "marca": it.marca,
+                    "modelo": it.modelo,
+                    "cantidad": 1,
+                }
+            )
+    return grupos
+
+
 @router.get("/{donacion_id}/acta")
 def acta(
     donacion_id: int,
@@ -118,4 +139,16 @@ def acta(
         return RedirectResponse("/donaciones?error=" + quote("Donación no encontrada"), status_code=303)
     if variante not in {"trazabilidad", "entrega"}:
         variante = "trazabilidad"
-    return page(request, "donaciones/acta.html", donacion=donacion, variante=variante)
+    items = list(donacion.items)
+    total_equipos = len(items)
+    peso_total = sum((it.peso_unitario or 0.0) for it in items)
+    grupos_entrega = _agrupar_items_entrega(items) if variante == "entrega" else []
+    return page(
+        request,
+        "donaciones/acta.html",
+        donacion=donacion,
+        variante=variante,
+        grupos_entrega=grupos_entrega,
+        total_equipos=total_equipos,
+        peso_total=peso_total,
+    )
