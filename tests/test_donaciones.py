@@ -245,3 +245,101 @@ def test_acta_26_items_repetidos_trazabilidad_y_entrega(client, db):
     assert "<strong>Total de equipos:</strong> 26" in html_e
     # debe haber filas reales en tbody
     assert html_e.count("<tr>") >= 3  # header + 2 filas
+
+
+def test_descarga_pdf_y_excel_ambas_variantes(client, db):
+    from io import BytesIO
+    from openpyxl import load_workbook
+
+    receptor_id = make_entidad("Instituto San Martín", tipo="Receptor de donaciones")
+    ids = []
+    for _ in range(3):
+        ids.append(make_item(categoria="Monitores", estado="Para donar", marca="Dell", modelo="P2214H", peso=3.0))
+    ids.append(make_item(categoria="Notebooks", estado="Recuperado", marca="Lenovo", modelo="T14", peso=1.5))
+
+    r = client.post(
+        "/donaciones/nueva",
+        data={"entidad_id": str(receptor_id), "fecha": "2026-12-10", "item_ids": [str(i) for i in ids]},
+        follow_redirects=False,
+    )
+    assert r.status_code == 303
+    donacion = db.query(Donacion).one()
+    codigo = donacion.codigo
+
+    # Los enlaces de descarga están en el acta con la variante correcta
+    for variante in ("trazabilidad", "entrega"):
+        html = client.get(f"/donaciones/{donacion.id}/acta?variante={variante}").text
+        assert f"/donaciones/{donacion.id}/acta/pdf?variante={variante}" in html
+        assert f"/donaciones/{donacion.id}/acta/excel?variante={variante}" in html
+        assert "Descargar PDF" in html
+        assert "Descargar Excel" in html
+
+    for variante in ("trazabilidad", "entrega"):
+        # PDF
+        pdf = client.get(f"/donaciones/{donacion.id}/acta/pdf?variante={variante}")
+        assert pdf.status_code == 200
+        assert pdf.headers["content-type"] == "application/pdf"
+        assert pdf.headers["content-disposition"] == f'attachment; filename="acta-{variante}-{codigo}.pdf"'
+        assert pdf.content.startswith(b"%PDF-")
+        assert b"Electrogreem S.R.L." in pdf.content or len(pdf.content) > 1000
+
+        # Excel
+        xlsx = client.get(f"/donaciones/{donacion.id}/acta/excel?variante={variante}")
+        assert xlsx.status_code == 200
+        assert xlsx.headers["content-type"] == (
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
+        assert xlsx.headers["content-disposition"] == f'attachment; filename="acta-{variante}-{codigo}.xlsx"'
+        wb = load_workbook(BytesIO(xlsx.content))
+        ws = wb.active
+        assert ws["A1"].value == "Electrogreem S.R.L."
+        assert ws["B4"].value == codigo
+        assert ws["D5"].value == "Instituto San Martín"
+        if variante == "trazabilidad":
+            assert [ws.cell(row=8, column=c).value for c in range(1, 5)] == [
+                "Código", "Equipo", "Marca / Modelo", "Peso (kg)"
+            ]
+            assert ws.cell(row=9, column=1).value.startswith("RAEE-")
+            assert ws.cell(row=13, column=1).value == "Total de equipos"
+            assert ws.cell(row=13, column=4).value == "=COUNTA(A9:A12)"
+            assert ws.cell(row=14, column=1).value == "Peso total"
+            assert ws.cell(row=14, column=4).value == "=SUM(D9:D12)"
+        else:
+            assert [ws.cell(row=8, column=c).value for c in range(1, 4)] == [
+                "Equipo", "Marca / Modelo", "Cant."
+            ]
+            assert ws.cell(row=9, column=1).value == "Monitores"
+            assert ws.cell(row=9, column=3).value == 3
+            assert ws.cell(row=10, column=1).value == "Notebooks"
+            assert ws.cell(row=10, column=3).value == 1
+            assert ws.cell(row=11, column=1).value == "Total de equipos"
+            assert ws.cell(row=11, column=3).value == "=SUM(C9:C10)"
+
+
+def test_descarga_variante_invalida_cae_a_trazabilidad_y_donacion_inexistente_303(client, db):
+    receptor_id = make_entidad("Comuna Rural", tipo="Receptor de donaciones")
+    item = make_item(categoria="Monitores", estado="Para donar", marca="HP", modelo="E1", peso=2.0)
+    r = client.post(
+        "/donaciones/nueva",
+        data={"entidad_id": str(receptor_id), "fecha": "2026-12-11", "item_ids": [str(item)]},
+        follow_redirects=False,
+    )
+    assert r.status_code == 303
+    donacion = db.query(Donacion).one()
+    codigo = donacion.codigo
+
+    # Variante inválida cae a trazabilidad en ambas descargas
+    for ruta, ext, ctype in (
+        ("pdf", "pdf", "application/pdf"),
+        ("excel", "xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+    ):
+        resp = client.get(f"/donaciones/{donacion.id}/acta/{ruta}?variante=inexistente")
+        assert resp.status_code == 200
+        assert resp.headers["content-type"] == ctype
+        assert resp.headers["content-disposition"] == f'attachment; filename="acta-trazabilidad-{codigo}.{ext}"'
+
+    # Donación inexistente -> 303 a /donaciones?error=...
+    for ext in ("pdf", "excel"):
+        resp = client.get(f"/donaciones/99999/acta/{ext}?variante=entrega", follow_redirects=False)
+        assert resp.status_code == 303
+        assert resp.headers["location"].startswith("/donaciones?error=")

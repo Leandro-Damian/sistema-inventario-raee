@@ -27,6 +27,8 @@
 
 <div class="no-print mb-5 flex flex-wrap items-center gap-3">
   <button onclick="window.print()" class="rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700">Imprimir acta</button>
+  <a href="/donaciones/{{ donacion.id }}/acta/pdf?variante={{ variante }}" class="rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-100">Descargar PDF</a>
+  <a href="/donaciones/{{ donacion.id }}/acta/excel?variante={{ variante }}" class="rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-100">Descargar Excel</a>
   <a href="/donaciones/{{ donacion.id }}" class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Volver</a>
 </div>
 
