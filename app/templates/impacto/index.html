@@ -24,7 +24,7 @@
     <p class="mt-2 text-3xl font-bold text-slate-900">{{ '%.1f'|format(impacto.reciclaje) }} <span class="text-base font-medium text-slate-500">kg CO2e</span></p>
     <p class="mt-1 text-xs text-slate-500">{{ '%.1f'|format(impacto.kg_materiales) }} kg de materiales recuperados</p>
   </div>
-  <div class="rounded-xl border border-emerald-200 bg-emerald-600 p-5 text-white shadow-sm">
+  <div class="co2-shimmer-card rounded-xl border border-emerald-200 bg-emerald-600 p-5 text-white shadow-sm">
     <p class="text-xs font-medium uppercase tracking-wide text-emerald-100">Total evitado</p>
     <p class="mt-2 text-3xl font-bold">{{ '%.1f'|format(impacto.total) }} <span class="text-base font-medium text-emerald-100">kg CO2e</span></p>
     <p class="mt-1 text-xs text-emerald-100">Equivale a {{ '%.1f'|format(impacto.arboles) }} árboles/año o {{ '%.0f'|format(impacto.km_auto) }} km en auto</p>
